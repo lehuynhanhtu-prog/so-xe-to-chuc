@@ -19,7 +19,7 @@ Bạn chỉ cần **tên đăng nhập và mật khẩu do Admin của đơn v�
 
 👉 Không biết chọn bản nào? Mở trang **[Tải và cài đặt](https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/downloads.html)** — có hướng dẫn từng bước cho từng loại máy.
 
-> ⚠️ Chỉ tải ứng dụng từ các nút trên trang này. Mục **Releases** của kho này có thể chứa tệp của ứng dụng khác — không tải tệp có tên khác "So-Xe-To-Chuc".
+> ⚠️ Chỉ tải ứng dụng từ các nút trên trang này hoặc trang Tải và cài đặt.
 
 ---
 
