@@ -1,3 +1,16 @@
+## 📥 Tải về — dành cho người dùng
+
+| Thiết bị | Tải tệp | Cách cài |
+|---|---|---|
+| **Điện thoại Android** (Android 7 trở lên) | [**So-Xe-To-Chuc-Android-4.8.4-Native.apk**](https://github.com/lehuynhanhtu-prog/so-xe-to-chuc/releases/download/android-v4.8.4/So-Xe-To-Chuc-Android-4.8.4-Native.apk) | Bấm tải → mở tệp vừa tải → chọn **Cài đặt**. Nếu máy hỏi, cho phép cài từ trình duyệt. |
+| **Máy tính Windows / iPhone / Web** | Xem trang [**Tải và cài đặt**](https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/downloads.html) | Làm theo hướng dẫn trên trang. |
+
+- Đăng nhập bằng **tên đăng nhập và mật khẩu do Admin cấp** — không cần tài khoản Google.
+- Đã cài bản cũ? Cứ cài bản này đè lên, **dữ liệu không bị mất**.
+- Cần giúp đỡ: [Hướng dẫn sử dụng](https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/huong-dan-su-dung.html) hoặc liên hệ Admin của đơn vị.
+
+<details><summary>Chi tiết kỹ thuật (dành cho Admin / người vận hành)</summary>
+
 # Sổ Xe Tổ Chức 4.8.4 Native
 
 - Cần cài bản nâng cấp này một lần để nhận cơ chế cấu hình động (`versionCode 486`). Từ các lần đổi Google chủ sau, không cần cài lại APK.
@@ -16,3 +29,6 @@
 ## Phương án quay lui
 
 Bản `platform-v4.8.3` được giữ nguyên trên GitHub Releases. Nếu cần quay lại, sao lưu dữ liệu trước; Android có thể yêu cầu gỡ 4.8.4 trước khi cài APK có `versionCode` thấp hơn.
+
+
+</details>
