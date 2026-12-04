@@ -94,16 +94,26 @@ public class MainActivity extends FragmentActivity {
         try{for(int i=0;i<values.length;i+=2)o.put((String)values[i],values[i+1]);}catch(Exception e){throw new IllegalArgumentException(e);}
         return o;
     }
+    static String friendly(String raw){
+        String s=raw==null?"":raw.trim(),l=s.toLowerCase(java.util.Locale.ROOT);
+        boolean vietnamese=s.matches("(?s).*[ạ-ỹà-ýăâêôơưđĐ].*");
+        if(vietnamese&&!l.contains("apps script")&&!l.contains("rpc")&&!l.contains("exception")&&!l.contains("http"))return s;
+        if(l.matches("(?s).*(failed to fetch|network|timeout|timed out|offline|unable to resolve|unknownhost|connect).*"))return "Không có kết nối mạng hoặc mạng quá chậm. Kiểm tra Wi-Fi/4G rồi thử lại.";
+        if(l.matches("(?s).*(apps script|rpc|kết nối).*"))return "Chưa kết nối được máy chủ. Vui lòng đợi ít phút rồi mở lại ứng dụng; nếu vẫn lỗi, báo Admin.";
+        if(l.matches("(?s).*(too many|quota|rate|limit).*"))return "Hệ thống đang bận. Vui lòng đợi 1–2 phút rồi thử lại.";
+        if(l.matches("(?s).*(authoriz|permission|denied|401|403).*"))return "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.";
+        return "Chưa thực hiện được thao tác. Vui lòng thử lại; nếu vẫn lỗi, chụp màn hình gửi Admin."+(s.isEmpty()?"":" (Mã lỗi: "+(s.length()>80?s.substring(0,80):s)+")");
+    }
     private static void put(JSONObject o,String k,Object v){try{o.put(k,v);}catch(Exception e){throw new IllegalArgumentException(e);}}
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private TextView text(LinearLayout parent,String value,int size,boolean bold){
-        TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(INK);
+        TextView t=new TextView(this);t.setText(value);t.setTextSize(Math.max(size+1,16));t.setTextColor(INK);
         if(bold)t.setTypeface(null,Typeface.BOLD);
         t.setPadding(dp(4),dp(7),dp(4),dp(7));parent.addView(t);return t;
     }
     private LinearLayout column(LinearLayout parent){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);parent.addView(l);return l;}
     private Button button(LinearLayout parent,String label,Runnable action){
-        Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(15);b.setMinHeight(dp(48));
+        Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(17);b.setMinHeight(dp(52));
         b.setOnClickListener(v->{if(!busy)action.run();});parent.addView(b);return b;
     }
     private void shell(String title){
@@ -126,7 +136,7 @@ public class MainActivity extends FragmentActivity {
         if(action!=null){l.setOnClickListener(v->{if(!busy)action.run();});l.setFocusable(true);l.setContentDescription(heading+". "+detail+". Nhấn để xem.");}
         return l;
     }
-    private void message(String value){if(!isFinishing())new AlertDialog.Builder(this).setTitle("Sổ Xe Tổ Chức").setMessage(value).setPositiveButton("Đóng",null).show();}
+    private void message(String value){if(!isFinishing())new AlertDialog.Builder(this).setTitle("Sổ Xe Tổ Chức").setMessage(friendly(value)).setPositiveButton("Đóng",null).show();}
     private void progress(boolean value){progress(value,"Đang xử lý, vui lòng chờ…");}
     private void progress(boolean value,String message){busy=value;if(status!=null)status.setText(value?message:"Sẵn sàng");}
     private void login(){
@@ -172,7 +182,7 @@ public class MainActivity extends FragmentActivity {
         if(busy)return;
         if(!ready){message("Đang khởi động bộ xử lý. Hãy thử lại sau vài giây.");return;}
         progress(true,processingText(action));engine.call(action,args,(result,error)->{
-            progress(false);if(error!=null){if(error.contains("Phiên đăng nhập")){state=presentation=null;loginPassword="";login();}if(interactive)message(error);else if(status!=null)status.setText("Chưa đồng bộ: "+error);return;}
+            progress(false);if(error!=null){if(error.contains("Phiên đăng nhập")){state=presentation=null;loginPassword="";login();}if(interactive)message(error);else if(status!=null)status.setText("Chưa đồng bộ: "+friendly(error));return;}
             accept(result);next.accept(result);
             if(interactive&&result.optJSONArray("warnings")!=null&&result.optJSONArray("warnings").length()>0)message(result.optJSONArray("warnings").toString());
         });
@@ -201,7 +211,7 @@ public class MainActivity extends FragmentActivity {
         text(body,page+" · "+me("name"),19,true);
         switch(page){case "Xe":cars();break;case "Chi phí":transactions();break;case "Báo cáo":reports();break;default:overview();}
         LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);root.addView(nav);
-        for(String name:new String[]{"Tổng quan","Xe","Chi phí","Báo cáo"}){Button b=button(nav,name,()->{page=name;render();});b.setTextSize(12);b.setTextColor(page.equals(name)?BLUE:INK);b.setLayoutParams(new LinearLayout.LayoutParams(0,dp(58),1));}
+        for(String name:new String[]{"Tổng quan","Xe","Chi phí","Báo cáo"}){Button b=button(nav,name,()->{page=name;render();});b.setTextSize(14);b.setTextColor(page.equals(name)?BLUE:INK);b.setLayoutParams(new LinearLayout.LayoutParams(0,dp(58),1));}
         homeScreen=true;
         if(state.optInt("pending")>0)status.setText(state.optInt("pending")+" giao dịch đang chờ Admin đồng bộ");
     }
@@ -305,7 +315,7 @@ public class MainActivity extends FragmentActivity {
         shell(old.has("id")?"Sửa giao dịch":"Nhập chi phí");Form f=new Form();JSONArray choices=new JSONArray();for(int i=0;i<list("carChoices").length();i++){JSONObject c=list("carChoices").optJSONObject(i);if(admin()||old.optString("carId").equals(c.optString("id"))||!c.optString("assignedUserId").isEmpty())choices.put(c);}String selected=old.optString("carId");
         if(selected.isEmpty())for(int i=0;i<choices.length();i++)if(me("id").equals(choices.optJSONObject(i).optString("assignedUserId"))){selected=choices.optJSONObject(i).optString("id");break;}
         f.select("carId","Xe",choices,"plate",selected,false);
-        CheckBox behalf=new CheckBox(this);behalf.setText("Nhập hộ cho xe của NSD khác");behalf.setChecked(old.optBoolean("onBehalf"));body.addView(behalf);f.checks.put("onBehalf",behalf);
+        CheckBox behalf=new CheckBox(this);behalf.setText("Nhập hộ cho xe của người dùng khác");behalf.setChecked(old.optBoolean("onBehalf"));body.addView(behalf);f.checks.put("onBehalf",behalf);
         f.select("enteredFor","Người được ghi nhận",list("users"),"name",old.optString("enteredFor",me("id")),false);f.views.get("enteredFor").setEnabled(behalf.isChecked()||admin());
         if("driver".equals(me("role"))){behalf.setEnabled(false);f.views.get("enteredFor").setEnabled(false);if(old.has("id"))f.views.get("carId").setEnabled(false);else ((Spinner)f.views.get("carId")).setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int pos,long id){String owner=find("carChoices",f.string("carId")).optString("assignedUserId"),target=owner.isEmpty()?me("id"):owner;behalf.setChecked(!target.equals(me("id")));f.setChoice("enteredFor",target);}public void onNothingSelected(AdapterView<?> p){}});}
         f.options("category","Loại chi phí",CATEGORY_KEYS,CATEGORY_NAMES,old.optString("category","fuel"));f.date("date","Ngày giao dịch",old.optString("date",today()),false);
@@ -328,16 +338,16 @@ public class MainActivity extends FragmentActivity {
         button(body,"Xuất Excel",this::excelExport);
     }
     private void users(){
-        if(!admin())return;shell("Người sử dụng");button(body,"+ Tạo NSD",()->editUser(obj()));
+        if(!admin())return;shell("Người sử dụng");button(body,"+ Tạo người dùng",()->editUser(obj()));
         for(int i=0;i<list("users").length();i++){JSONObject u=list("users").optJSONObject(i);card(u.optString("name")+" · "+u.optString("username"),u.optString("role")+" · "+(u.optBoolean("active")?"Đã khởi tạo":"Chưa khởi tạo"),()->editUser(u));}
         button(body,"Quay lại",this::render);
     }
     private void editUser(JSONObject old){
-        shell(old.has("id")?"Sửa NSD":"Tạo NSD");Form f=new Form();f.input("username","Tên đăng nhập",old.optString("username"),false);f.input("name","Họ tên",old.optString("name"),false);
-        if(!old.has("id")){f.options("role","Vai trò",new String[]{"driver","viewer","admin"},new String[]{"Người quản lý/lái xe","Admin chỉ xem","Admin bổ sung"},"driver");text(body,"Mật khẩu ban đầu: 000000. NSD phải đổi ở lần đăng nhập đầu.",15,false);}
+        shell(old.has("id")?"Sửa người dùng":"Tạo người dùng");Form f=new Form();f.input("username","Tên đăng nhập",old.optString("username"),false);f.input("name","Họ tên",old.optString("name"),false);
+        if(!old.has("id")){f.options("role","Vai trò",new String[]{"driver","viewer","admin"},new String[]{"Người quản lý/lái xe","Admin chỉ xem","Admin bổ sung"},"driver");text(body,"Mật khẩu ban đầu: 000000. Người dùng phải đổi ở lần đăng nhập đầu.",15,false);}
         else f.password("newPassword","Mật khẩu mới (để trống nếu giữ nguyên)","");
         button(body,"Lưu",()->{JSONObject args=f.values(obj());if(old.has("id")){put(args,"id",old.optString("id"));put(args,"version",old.optInt("editVersion"));}else put(args,"initialPassword","000000");operation(old.has("id")?"editUser":"createUser",args,r->users(),true);});
-        if(old.has("id")&&!old.optString("id").equals(me("id")))button(body,"Xóa NSD",()->new AlertDialog.Builder(this).setMessage("Xóa NSD này? Tài khoản có phân công hoặc giao dịch sẽ không thể xóa.").setNegativeButton("Hủy",null).setPositiveButton("Xóa",(d,w)->operation("deleteUser",obj("id",old.optString("id"),"operationId",f.operationId),r->users(),true)).show());
+        if(old.has("id")&&!old.optString("id").equals(me("id")))button(body,"Xóa người dùng",()->new AlertDialog.Builder(this).setMessage("Xóa người dùng này? Tài khoản có phân công hoặc giao dịch sẽ không thể xóa.").setNegativeButton("Hủy",null).setPositiveButton("Xóa",(d,w)->operation("deleteUser",obj("id",old.optString("id"),"operationId",f.operationId),r->users(),true)).show());
         button(body,"Hủy",this::users);
     }
     private void handovers(){
@@ -393,7 +403,7 @@ public class MainActivity extends FragmentActivity {
         button(body,"Xóa toàn bộ tổ chức",()->new AlertDialog.Builder(this).setTitle("Xác nhận lần cuối").setMessage("Xóa tất cả dữ liệu tổ chức "+name+"?").setNegativeButton("Hủy",null).setPositiveButton("Xóa",(d,w)->operation("deleteOrganization",f.values(obj()),r->{if(r.optBoolean("deleted")){vault.clear();loginPassword="";state=null;login();}else render();},true)).show());button(body,"Hủy",this::account);
     }
     private void backup(){
-        shell("Sao lưu và phục hồi");text(body,"Bản sao lưu gồm dữ liệu, tài khoản NSD và toàn bộ tệp đính kèm. Giữ mật khẩu sao lưu để phục hồi.",15,false);
+        shell("Sao lưu và phục hồi");text(body,"Bản sao lưu gồm dữ liệu, tài khoản người dùng và toàn bộ tệp đính kèm. Giữ mật khẩu sao lưu để phục hồi.",15,false);
         Form f=new Form();f.password("password","Mật khẩu sao lưu (từ 6 ký tự)","");
         button(body,"Tạo bản sao lưu",()->operation("export",obj("password",f.string("password")),r->saveDocument("So-Xe-"+today()+".json","application/json",r.optString("backup").getBytes(java.nio.charset.StandardCharsets.UTF_8)),true));
         button(body,"Chọn bản sao lưu để phục hồi",()->{attachmentPicked=null;backupPicked=this::inspectRestore;startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE),PICK_FILE);});

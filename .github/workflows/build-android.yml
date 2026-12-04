@@ -52,29 +52,29 @@ jobs:
             --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
             --key-pass env:ANDROID_KEY_PASSWORD \
-            --out android-dist/So-Xe-To-Chuc-Android-4.8.4-Native.apk \
+            --out android-dist/So-Xe-To-Chuc-Android-4.8.5-Native.apk \
             android-dist/app-release-unsigned.apk
-          certificate=$(java -jar android-dist/apksigner.jar verify --print-certs android-dist/So-Xe-To-Chuc-Android-4.8.4-Native.apk | sed -n 's/.*SHA-1 digest: //p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          certificate=$(java -jar android-dist/apksigner.jar verify --print-certs android-dist/So-Xe-To-Chuc-Android-4.8.5-Native.apk | sed -n 's/.*SHA-1 digest: //p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
           test "$certificate" = "235B9DD64A926CF7FCF78F791D33C738E9F7CCE7"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android-dist/So-Xe-To-Chuc-Android-4.8.4-Native.apk | grep -F "versionName='4.8.4'"
-          java -jar android-dist/apksigner.jar verify --verbose android-dist/So-Xe-To-Chuc-Android-4.8.4-Native.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android-dist/So-Xe-To-Chuc-Android-4.8.5-Native.apk | grep -F "versionName='4.8.5'"
+          java -jar android-dist/apksigner.jar verify --verbose android-dist/So-Xe-To-Chuc-Android-4.8.5-Native.apk
       - name: Publish signed APK and checksum
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=android-v4.8.4
-          apk=So-Xe-To-Chuc-Android-4.8.4-Native.apk
+          tag=android-v4.8.5
+          apk=So-Xe-To-Chuc-Android-4.8.5-Native.apk
           mkdir -p "$RUNNER_TEMP/platform-release"
           (cd android-dist && sha256sum "$apk") > "$RUNNER_TEMP/platform-release/SHA256SUMS.txt"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release edit "$tag" --title 'Sổ Xe Tổ Chức 4.8.4 Native' --notes-file docs/release-4.8.4-native.md
+            gh release edit "$tag" --title 'Sổ Xe Tổ Chức 4.8.5 — bản mới nhất' --latest --notes-file docs/release-4.8.5-native.md
           else
-            gh release create "$tag" --target "${{ github.sha }}" --title 'Sổ Xe Tổ Chức 4.8.4 Native' --notes-file docs/release-4.8.4-native.md
+            gh release create "$tag" --target "${{ github.sha }}" --title 'Sổ Xe Tổ Chức 4.8.5 — bản mới nhất' --latest --notes-file docs/release-4.8.5-native.md
           fi
           gh release upload "$tag" "android-dist/$apk" "$RUNNER_TEMP/platform-release/SHA256SUMS.txt" --clobber
       - uses: actions/upload-artifact@v4
         with:
-          name: So-Xe-To-Chuc-Android-4.8.4-Native
+          name: So-Xe-To-Chuc-Android-4.8.5-Native
           path: android-dist/
           retention-days: 30
           if-no-files-found: error

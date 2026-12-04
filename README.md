@@ -10,7 +10,7 @@ Bạn chỉ cần **tên đăng nhập và mật khẩu do Admin của đơn v�
 
 <table>
 <tr>
-<td align="center" width="25%"><b>📱 Android</b><br><sub>Android 7 trở lên</sub><br><br><a href="https://github.com/lehuynhanhtu-prog/so-xe-to-chuc/releases/download/android-v4.8.4/So-Xe-To-Chuc-Android-4.8.4-Native.apk"><b>Tải bản Android</b></a><br><sub>bản 4.8.4</sub></td>
+<td align="center" width="25%"><b>📱 Android</b><br><sub>Android 7 trở lên</sub><br><br><a href="https://github.com/lehuynhanhtu-prog/so-xe-to-chuc/releases/download/android-v4.8.5/So-Xe-To-Chuc-Android-4.8.5-Native.apk"><b>Tải bản Android</b></a><br><sub>bản 4.8.5</sub></td>
 <td align="center" width="25%"><b>💻 Windows</b><br><sub>Windows 10, 11</sub><br><br><a href="https://github.com/lehuynhanhtu-prog/so-xe-to-chuc/releases/download/platform-v4.8.3/So-Xe-To-Chuc-Windows-4.8.3.zip"><b>Tải bản Windows</b></a><br><sub>bản 4.8.3</sub></td>
 <td align="center" width="25%"><b>🍎 iPhone / iPad</b><br><sub>dùng qua Safari</sub><br><br><a href="https://github.com/lehuynhanhtu-prog/so-xe-to-chuc/releases/download/platform-v4.8.3/So-Xe-To-Chuc-iOS-4.8.3.mobileconfig"><b>Tải bản iPhone</b></a><br><sub>bản 4.8.3</sub></td>
 <td align="center" width="25%"><b>🌐 Dùng trên web</b><br><sub>không cần cài</sub><br><br><a href="https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/"><b>Mở trang đăng nhập</b></a></td>
