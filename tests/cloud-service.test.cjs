@@ -62,7 +62,7 @@ test('NSD own transactions, handover revokes rights immediately, return restores
 test('NSD entering on behalf keeps edit/delete rights while the vehicle manager has read-only access',()=>{
   const {s,admin:a}=setup(),one=create(s,a,'driver1'),two=create(s,a,'driver2'),ownCar=car(s,a,'51A-11111'),otherCar=car(s,a,'51A-22222');
   s.api(a.token,'assign',{carId:ownCar.id,userId:one.data.me.id});s.api(a.token,'assign',{carId:otherCar.id,userId:two.data.me.id});
-  assert.throws(()=>s.api(one.token,'saveTransaction',tx(otherCar.id)),/Nhập hộ|đang do NSD khác/);
+  assert.throws(()=>s.api(one.token,'saveTransaction',tx(otherCar.id)),/Nhập hộ|đang do (NSD|người dùng) khác/);
   const created=s.api(one.token,'saveTransaction',tx(otherCar.id,{category:'major_maintenance',description:'Bảo dưỡng cấp lớn',repeatKm:20000,onBehalf:true,enteredFor:two.data.me.id})),record=created.data.transactions[0];
   assert.equal(record.enteredBy,one.data.me.id);assert.equal(record.enteredFor,two.data.me.id);assert.equal(record.onBehalf,true);assert.equal(record.repeatKm,20000);
   const legacy=s.context.load_();delete legacy.transactions[0].onBehalf;s.context.save_(legacy);

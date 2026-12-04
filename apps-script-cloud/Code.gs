@@ -199,7 +199,7 @@ function requireRecord_(db,u,action,a){
   if(old&&a.carId&&a.carId!==old.carId)throw new Error('Không chuyển bản ghi sang xe khác.');
   if(action.includes('Transaction')){
     if(old&&!old.onBehalf&&old.enteredBy===old.enteredFor&&!manages_(db,u,carId))throw new Error('Chỉ được thao tác khi đang quản lý xe.');
-    if(!old&&!manages_(db,u,carId)&&!a.onBehalf)throw new Error('Chỉ được nhập khi đang quản lý xe; bật Nhập hộ để ghi chi phí cho xe của NSD khác.');
+    if(!old&&!manages_(db,u,carId)&&!a.onBehalf)throw new Error('Chỉ được nhập khi đang quản lý xe; bật Nhập hộ để ghi chi phí cho xe của người dùng khác.');
   }else if(!manages_(db,u,carId))throw new Error('Chỉ được thao tác khi đang quản lý xe.');
 }
 function attachments_(db,input,old,record,isCar,created){
@@ -222,13 +222,13 @@ function mutate_(db,u,action,a,created){
       const nu={id:Utilities.getUuid(),name:text_(a.name,80),username,role:a.role,password:password_(a.initialPassword),mustChange:true,active:false,sessionVersion:1,editVersion:0,sessions:[]};db.users.push(nu);return {createdUserId:nu.id};
     }
     case 'editUser':{
-      admin_(u);const t=user_(db,a.id),username=LedgerCore.validateUsername(a.username);if(a.version!==(t.editVersion||0))throw new Error('Thông tin NSD đã thay đổi. Đồng bộ lại.');if(db.users.some(x=>x.id!==t.id&&!x.deletedAt&&x.username===username))throw new Error('Tên đăng nhập đã dùng.');
+      admin_(u);const t=user_(db,a.id),username=LedgerCore.validateUsername(a.username);if(a.version!==(t.editVersion||0))throw new Error('Thông tin người dùng đã thay đổi. Đồng bộ lại.');if(db.users.some(x=>x.id!==t.id&&!x.deletedAt&&x.username===username))throw new Error('Tên đăng nhập đã dùng.');
       if(a.newPassword){if(t.id===u.id)throw new Error('Dùng chức năng Đổi mật khẩu cho tài khoản hiện tại.');t.password=password_(a.newPassword);delete t.legacyCredential;delete t.legacyOrgId;t.mustChange=true;t.active=false;t.sessionVersion++;t.sessions=[];}
       t.username=username;t.name=text_(a.name,80);t.editVersion=(t.editVersion||0)+1;break;
     }
     case 'deleteUser':{
       admin_(u);const t=user_(db,a.id);if(t.id===u.id||t.id===db.users.find(x=>!x.deletedAt&&x.role==='admin')?.id)throw new Error('Không xóa Admin chính hoặc tài khoản hiện tại.');
-      if(db.assignments.some(x=>x.userId===t.id)||db.transactions.some(x=>x.enteredBy===t.id||x.enteredFor===t.id)||db.handovers.some(x=>[x.enteredBy,x.fromUserId,x.toUserId].includes(t.id)))throw new Error('NSD vẫn còn phân công, giao dịch hoặc bàn giao. Xóa dữ liệu liên quan trước khi xóa NSD.');t.deletedAt=new Date().toISOString();t.sessionVersion++;t.sessions=[];break;
+      if(db.assignments.some(x=>x.userId===t.id)||db.transactions.some(x=>x.enteredBy===t.id||x.enteredFor===t.id)||db.handovers.some(x=>[x.enteredBy,x.fromUserId,x.toUserId].includes(t.id)))throw new Error('Người dùng vẫn còn phân công, giao dịch hoặc bàn giao. Xóa dữ liệu liên quan trước khi xóa người dùng.');t.deletedAt=new Date().toISOString();t.sessionVersion++;t.sessions=[];break;
     }
     case 'saveCar':{
       admin_(u);const old=a.id?db.cars.find(x=>x.id===a.id):null;if(a.id&&!old)throw new Error('Xe đã xóa.');version_(old,a.version);const plate=text_(a.plate,30).toUpperCase();if(db.cars.some(c=>c.plate===plate&&c.id!==a.id))throw new Error('Biển số đã tồn tại.');
