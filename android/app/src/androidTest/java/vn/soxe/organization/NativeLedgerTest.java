@@ -117,7 +117,7 @@ public class NativeLedgerTest {
     @Test public void driverCannotEditAnotherAuthorsTransaction() {
         try(ActivityScenario<MainActivity> activity=ActivityScenario.launch(MainActivity.class)){
             activity.onActivity(a->fixture(a,"driver","driver2"));
-            onView(withText(org.hamcrest.Matchers.containsString("· 123.456.789"))).perform(scrollTo(),click());
+            onView(withContentDescription(org.hamcrest.Matchers.containsString("· 123.456.789"))).perform(scrollTo(),click());
             onView(withText("Sửa giao dịch")).check(doesNotExist());
             onView(withText("Xóa giao dịch")).check(doesNotExist());
         }
@@ -127,11 +127,24 @@ public class NativeLedgerTest {
             activity.onActivity(a->fixture(a,"admin","driver2"));
             onView(withText("Tổ chức kiểm thử")).check(matches(isDisplayed()));
             activity.onActivity(a->screenshot(a,"native-overview.png"));
-            onView(withText(org.hamcrest.Matchers.containsString("· 123.456.789"))).perform(scrollTo(),click());
+            onView(withContentDescription(org.hamcrest.Matchers.containsString("· 123.456.789"))).perform(scrollTo(),click());
             onView(withText("Sửa giao dịch")).perform(scrollTo(),click());
             onView(withText("123.456.789")).perform(scrollTo(),replaceText("987654321"));
             androidx.test.espresso.Espresso.closeSoftKeyboard();
             onView(withText("987.654.321")).check(matches(isDisplayed()));
+        }
+    }
+    @Test public void pageScreenshots() {
+        try(ActivityScenario<MainActivity> activity=ActivityScenario.launch(MainActivity.class)){
+            activity.onActivity(a->fixture(a,"admin","driver1"));
+            for(String page:new String[]{"Xe","Báo cáo","Chi phí"}){
+                activity.onActivity(a->{try{Field f=MainActivity.class.getDeclaredField("page");f.setAccessible(true);f.set(a,page);Method m=MainActivity.class.getDeclaredMethod("render");m.setAccessible(true);m.invoke(a);}catch(Exception e){throw new AssertionError(e);}});
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+                String name=page.equals("Xe")?"cars":page.equals("Chi phí")?"transactions":"reports";
+                activity.onActivity(a->screenshot(a,"native-"+name+".png"));
+            }
+            onView(withContentDescription(org.hamcrest.Matchers.containsString("· 123.456.789"))).perform(scrollTo(),click());
+            activity.onActivity(a->screenshot(a,"native-transaction.png"));
         }
     }
 }
