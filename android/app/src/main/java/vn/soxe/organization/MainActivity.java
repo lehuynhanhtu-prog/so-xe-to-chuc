@@ -144,6 +144,8 @@ public class MainActivity extends FragmentActivity {
     private CharSequence withPlate(String value){
         Matcher m=PLATE.matcher(value==null?"":value);
         if(!m.find())return value;
+        // Sau khung biển số không cần dấu "·".
+        if(value.startsWith(" · ",m.end()))value=value.substring(0,m.end())+"  "+value.substring(m.end()+3);
         SpannableString s=new SpannableString(value);s.setSpan(new PlateSpan(),0,m.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);return s;
     }
     private GradientDrawable shape(int fill,int stroke,int radius){GradientDrawable g=new GradientDrawable();g.setColor(fill);g.setCornerRadius(dp(radius));if(stroke!=0)g.setStroke(dp(1),stroke);return g;}
@@ -174,7 +176,7 @@ public class MainActivity extends FragmentActivity {
         header=new LinearLayout(this);header.setOrientation(LinearLayout.HORIZONTAL);header.setGravity(Gravity.CENTER_VERTICAL);
         header.setBackgroundColor(Color.WHITE);header.setElevation(dp(2));header.setPadding(dp(16),dp(12),dp(10),dp(10));root.addView(header,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout titles=new LinearLayout(this);titles.setOrientation(LinearLayout.VERTICAL);header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
-        TextView heading=text(titles,title,21,true);heading.setPadding(0,0,0,0);heading.setTextSize(21);
+        TextView heading=text(titles,title,20,true);heading.setPadding(0,0,0,0);heading.setTextSize(20);
         headerSubtitle=text(titles,"",14,false);headerSubtitle.setTextSize(14);headerSubtitle.setTextColor(MUTED);headerSubtitle.setPadding(0,dp(1),0,0);headerSubtitle.setVisibility(View.GONE);
         status=text(titles,busy?"Đang xử lý…":ready?"Sẵn sàng":"Đang khởi động…",12,false);status.setTextColor(MUTED);status.setTextSize(13);status.setPadding(0,dp(2),0,0);
         headerActions=new LinearLayout(this);headerActions.setOrientation(LinearLayout.HORIZONTAL);header.addView(headerActions,new LinearLayout.LayoutParams(-2,-2));
@@ -182,8 +184,8 @@ public class MainActivity extends FragmentActivity {
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(10),dp(14),dp(24));scroll.addView(body);
     }
     private Button headerButton(String label,Runnable action){
-        Button b=button(headerActions,label,action);secondary(b);b.setTextSize(14);b.setMinHeight(dp(40));b.setMinimumHeight(dp(40));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(12),0,dp(12),0);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(40));lp.setMargins(dp(6),0,0,0);b.setLayoutParams(lp);return b;
+        Button b=button(headerActions,label,action);secondary(b);b.setTextSize(14);b.setMinHeight(dp(40));b.setMinimumHeight(dp(40));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(10),0,dp(10),0);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(38));lp.setMargins(dp(5),0,0,0);b.setLayoutParams(lp);return b;
     }
     private TextView section(String title){
         TextView s=text(body,title,17,true);s.setTextSize(17);s.setPadding(dp(2),dp(18),dp(2),dp(6));return s;
