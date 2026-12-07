@@ -12,8 +12,8 @@ Bạn chỉ cần **tên đăng nhập và mật khẩu do Admin của đơn v�
 <tr>
 <td align="center" width="25%"><b>📱 Android</b><br><sub>Android 7 trở lên</sub><br><br><a href="https://github.com/lehuynhanhtu-prog/so-xe-to-chuc/releases/download/android-v4.8.5/So-Xe-To-Chuc-Android-4.8.5-Native.apk"><b>Tải bản Android</b></a><br><sub>bản 4.8.5</sub></td>
 <td align="center" width="25%"><b>💻 Windows</b><br><sub>Windows 10, 11</sub><br><br><a href="https://github.com/lehuynhanhtu-prog/so-xe-to-chuc/releases/download/platform-v4.8.3/So-Xe-To-Chuc-Windows-4.8.3.zip"><b>Tải bản Windows</b></a><br><sub>bản 4.8.3</sub></td>
-<td align="center" width="25%"><b>🍎 iPhone / iPad</b><br><sub>dùng qua Safari</sub><br><br><a href="https://github.com/lehuynhanhtu-prog/so-xe-to-chuc/releases/download/platform-v4.8.3/So-Xe-To-Chuc-iOS-4.8.3.mobileconfig"><b>Tải bản iPhone</b></a><br><sub>bản 4.8.3</sub></td>
-<td align="center" width="25%"><b>🌐 Dùng trên web</b><br><sub>không cần cài</sub><br><br><a href="https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/"><b>Mở trang đăng nhập</b></a></td>
+<td align="center" width="25%"><b>🍎 iPhone / iPad</b><br><sub>không cần App Store</sub><br><br><a href="https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/app/"><b>Mở bằng Safari</b></a><br><sub>rồi Chia sẻ → Thêm vào MH chính</sub></td>
+<td align="center" width="25%"><b>🌐 Dùng trên web</b><br><sub>không cần cài</sub><br><br><a href="https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/app/"><b>Mở trang đăng nhập</b></a></td>
 </tr>
 </table>
 
@@ -30,6 +30,13 @@ Bạn chỉ cần **tên đăng nhập và mật khẩu do Admin của đơn v�
 3. Nếu điện thoại hỏi *"Cho phép cài ứng dụng từ nguồn này?"* → chọn **Cho phép**, rồi bấm **Cài đặt** lại.
 
 Đã có bản cũ trên máy? Cứ cài bản mới đè lên — **dữ liệu không bị mất**.
+
+## 🍎 Cài đặt trên iPhone / iPad (4 bước)
+
+1. Mở **[trang ứng dụng](https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/app/)** bằng **Safari**.
+2. Bấm nút **Chia sẻ** (ô vuông có mũi tên đi lên).
+3. Chọn **Thêm vào MH chính** → **Thêm**.
+4. Mở biểu tượng **Sổ Xe** trên màn hình chính và đăng nhập.
 
 ## 🔑 Lần đầu đăng nhập
 
