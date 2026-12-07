@@ -182,7 +182,7 @@ var LedgerCore = (() => {
     if (u.role === "driver") {
       if (old && (a.carId !== old.carId || enteredFor !== old.enteredFor || !!a.onBehalf !== !!old.onBehalf)) fail2("Kh\xF4ng \u0111\u01B0\u1EE3c \u0111\u1ED5i xe ho\u1EB7c ch\u1EBF \u0111\u1ED9 nh\u1EADp h\u1ED9 c\u1EE7a giao d\u1ECBch \u0111\xE3 l\u01B0u.");
       if (!old && manager === u.id && (a.onBehalf || enteredFor !== u.id)) fail2("Giao d\u1ECBch xe \u0111ang qu\u1EA3n l\xFD kh\xF4ng ph\u1EA3i l\xE0 nh\u1EADp h\u1ED9.");
-      if (!old && manager !== u.id && (!manager || !a.onBehalf || enteredFor !== manager)) fail2("Ch\u1EC9 \u0111\u01B0\u1EE3c nh\u1EADp khi \u0111ang qu\u1EA3n l\xFD xe; Nh\u1EADp h\u1ED9 ch\u1EC9 \xE1p d\u1EE5ng cho xe \u0111ang do người dùng kh\xE1c qu\u1EA3n l\xFD.");
+      if (!old && manager !== u.id && (!manager || !a.onBehalf || enteredFor !== manager)) fail2("Ch\u1EC9 \u0111\u01B0\u1EE3c nh\u1EADp khi \u0111ang qu\u1EA3n l\xFD xe; Nh\u1EADp h\u1ED9 ch\u1EC9 \xE1p d\u1EE5ng cho xe \u0111ang do ng\u01B0\u1EDDi d\xF9ng kh\xE1c qu\u1EA3n l\xFD.");
     }
     if (selectedCar.powerType === "electric" && a.category === "fuel") fail2("Xe \u0111i\u1EC7n kh\xF4ng c\xF3 chi ph\xED \u0111\u1ED5 x\u0103ng.");
     if ((!selectedCar.powerType || selectedCar.powerType === "fuel") && ["charge", "battery_rental"].includes(a.category)) fail2("Chi ph\xED s\u1EA1c xe/thu\xEA pin ch\u1EC9 \xE1p d\u1EE5ng cho xe \u0111i\u1EC7n ho\u1EB7c \u0111i\u1EC7n\u2013x\u0103ng.");
