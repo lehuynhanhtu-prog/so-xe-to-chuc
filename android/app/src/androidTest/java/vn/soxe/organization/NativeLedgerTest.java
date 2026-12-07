@@ -137,7 +137,7 @@ public class NativeLedgerTest {
     @Test public void pageScreenshots() {
         try(ActivityScenario<MainActivity> activity=ActivityScenario.launch(MainActivity.class)){
             activity.onActivity(a->fixture(a,"admin","driver1"));
-            for(String page:new String[]{"Xe","Chi phí","Báo cáo"}){
+            for(String page:new String[]{"Xe","Báo cáo","Chi phí"}){
                 activity.onActivity(a->{try{Field f=MainActivity.class.getDeclaredField("page");f.setAccessible(true);f.set(a,page);Method m=MainActivity.class.getDeclaredMethod("render");m.setAccessible(true);m.invoke(a);}catch(Exception e){throw new AssertionError(e);}});
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync();
                 String name=page.equals("Xe")?"cars":page.equals("Chi phí")?"transactions":"reports";
