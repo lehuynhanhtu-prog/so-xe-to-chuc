@@ -6,7 +6,17 @@ import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ReplacementSpan;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -38,13 +48,16 @@ import java.util.function.Consumer;
 /** Native Android Views backed by the single-owner Apps Script service. */
 public class MainActivity extends FragmentActivity {
     private static final int PICK_FILE=103, SAVE_FILE=104;
-    private static final int INK=Color.rgb(24,42,62), BLUE=Color.rgb(20,95,153), GREEN=Color.rgb(43,138,102), ORANGE=Color.rgb(225,123,24), PURPLE=Color.rgb(117,82,168), TEAL=Color.rgb(20,125,145), RED=Color.rgb(181,54,48);
+    // Bảng màu thống nhất với giao diện web 4.8.6: chữ xanh than, màu chính xanh lá đậm, nền xám xanh nhạt.
+    private static final int INK=Color.rgb(19,41,61), BLUE=Color.rgb(23,106,101), PRIMARY_DARK=Color.rgb(15,79,75), PAPER=Color.rgb(242,245,247), LINE=Color.rgb(219,227,233), MUTED=Color.rgb(93,113,132), TINT=Color.rgb(230,242,240), GREEN=Color.rgb(43,138,102), ORANGE=Color.rgb(225,123,24), PURPLE=Color.rgb(117,82,168), TEAL=Color.rgb(20,125,145), RED=Color.rgb(181,54,48);
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private SharedPreferences prefs;
     private LedgerEngine engine;
     private BiometricVault vault;
     private LoginAttempt loginAttempt;
+    private Typeface fontRegular=Typeface.DEFAULT,fontBold=Typeface.DEFAULT_BOLD;
+    private static final Pattern PLATE=Pattern.compile("^[0-9]{2}[A-ZĐ][A-Z0-9]{0,2}-[0-9]{3}\\.?[0-9]{1,2}");
     private LinearLayout root,body;
     private TextView status;
     private JSONObject state,presentation;
@@ -73,6 +86,7 @@ public class MainActivity extends FragmentActivity {
         // Báo cáo và hướng dẫn sử dụng cần ảnh chụp màn hình; không chặn chức năng
         // chụp/quay màn hình của Android trên bất kỳ trang nào của ứng dụng.
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        loadFonts();
         prefs=getSharedPreferences("native-cloud",MODE_PRIVATE);
         loginAttempt=new ViewModelProvider(this).get(LoginAttempt.class);
         if(loginAttempt.pending){loginName=loginAttempt.username;loginPassword=loginAttempt.password;}
@@ -105,23 +119,57 @@ public class MainActivity extends FragmentActivity {
         return "Chưa thực hiện được thao tác. Vui lòng thử lại; nếu vẫn lỗi, chụp màn hình gửi Admin."+(s.isEmpty()?"":" (Mã lỗi: "+(s.length()>80?s.substring(0,80):s)+")");
     }
     private static void put(JSONObject o,String k,Object v){try{o.put(k,v);}catch(Exception e){throw new IllegalArgumentException(e);}}
+    // Be Vietnam Pro được CI tải vào assets/fonts khi build; nếu thiếu thì dùng phông hệ thống.
+    private void loadFonts(){
+        try{fontRegular=Typeface.createFromAsset(getAssets(),"fonts/BeVietnamPro-Regular.ttf");}catch(RuntimeException ignored){}
+        try{fontBold=Typeface.createFromAsset(getAssets(),"fonts/BeVietnamPro-SemiBold.ttf");}catch(RuntimeException ignored){fontBold=Typeface.create(fontRegular,Typeface.BOLD);}
+    }
+    // Biển số vẽ như tấm biển số thu nhỏ: nền trắng, viền đậm, chữ in đậm.
+    private final class PlateSpan extends ReplacementSpan{
+        @Override public int getSize(Paint paint,CharSequence text,int start,int end,Paint.FontMetricsInt fm){
+            Paint p=new Paint(paint);p.setTypeface(fontBold);p.setLetterSpacing(0.05f);
+            if(fm!=null){Paint.FontMetricsInt m=paint.getFontMetricsInt();fm.ascent=m.ascent-dp(3);fm.top=m.top-dp(3);fm.descent=m.descent+dp(3);fm.bottom=m.bottom+dp(3);}
+            return Math.round(p.measureText(text,start,end))+dp(16);
+        }
+        @Override public void draw(Canvas canvas,CharSequence text,int start,int end,float x,int top,int y,int bottom,Paint paint){
+            Paint p=new Paint(paint);p.setTypeface(fontBold);p.setLetterSpacing(0.05f);
+            float w=p.measureText(text,start,end);Paint.FontMetrics m=p.getFontMetrics();
+            RectF box=new RectF(x+dp(1),y+m.ascent-dp(2),x+w+dp(13),y+m.descent+dp(2));
+            Paint fill=new Paint(Paint.ANTI_ALIAS_FLAG);fill.setColor(Color.WHITE);canvas.drawRoundRect(box,dp(5),dp(5),fill);
+            Paint stroke=new Paint(Paint.ANTI_ALIAS_FLAG);stroke.setStyle(Paint.Style.STROKE);stroke.setStrokeWidth(dp(2));stroke.setColor(INK);canvas.drawRoundRect(box,dp(5),dp(5),stroke);
+            p.setColor(INK);canvas.drawText(text,start,end,x+dp(7),y,p);
+        }
+    }
+    private CharSequence withPlate(String value){
+        Matcher m=PLATE.matcher(value==null?"":value);
+        if(!m.find())return value;
+        SpannableString s=new SpannableString(value);s.setSpan(new PlateSpan(),0,m.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);return s;
+    }
+    private GradientDrawable shape(int fill,int stroke,int radius){GradientDrawable g=new GradientDrawable();g.setColor(fill);g.setCornerRadius(dp(radius));if(stroke!=0)g.setStroke(dp(1),stroke);return g;}
+    private Button secondary(Button b){b.setBackground(shape(Color.WHITE,LINE,10));b.setTextColor(INK);return b;}
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private TextView text(LinearLayout parent,String value,int size,boolean bold){
         TextView t=new TextView(this);t.setText(value);t.setTextSize(Math.max(size+1,16));t.setTextColor(INK);
-        if(bold)t.setTypeface(null,Typeface.BOLD);
+        t.setTypeface(bold?fontBold:fontRegular);
         t.setPadding(dp(4),dp(7),dp(4),dp(7));parent.addView(t);return t;
     }
     private LinearLayout column(LinearLayout parent){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);parent.addView(l);return l;}
     private Button button(LinearLayout parent,String label,Runnable action){
         Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(17);b.setMinHeight(dp(52));
+        b.setTypeface(fontBold);b.setTextColor(Color.WHITE);b.setBackground(shape(BLUE,0,10));b.setStateListAnimator(null);b.setElevation(0);
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.setMargins(0,dp(5),0,dp(5));b.setLayoutParams(bp);
+        // Nút xóa: viền đỏ; nút phụ (ngày, đóng, quay lại…): nền trắng viền xám; còn lại là nút chính màu xanh.
+        String l=label.toLowerCase(Locale.ROOT);
+        if(l.startsWith("xóa")||l.startsWith("bỏ")||l.startsWith("thoát")){b.setBackground(shape(Color.WHITE,Color.rgb(241,205,201),10));b.setTextColor(RED);}
+        else if(l.startsWith("chọn ngày")||l.matches("[0-9]{2}/[0-9]{2}/[0-9]{4}.*")||l.startsWith("đóng")||l.startsWith("hủy")||l.startsWith("quay lại")||l.startsWith("hiện")||l.startsWith("ẩn"))secondary(b);
         b.setOnClickListener(v->{if(!busy)action.run();});parent.addView(b);return b;
     }
     private void shell(String title){
         homeScreen=false;
-        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Color.rgb(244,247,251));
+        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(PAPER);
         root.setPadding(dp(12),0,dp(12),0);root.setFitsSystemWindows(true);setContentView(root);
         if(engine!=null)engine.attachTo(root);
-        text(root,title,23,true);status=text(root,busy?"Đang xử lý…":ready?"Sẵn sàng":"Đang khởi động…",12,false);
+        TextView heading=text(root,title,23,true);heading.setPadding(dp(4),dp(14),dp(4),dp(2));status=text(root,busy?"Đang xử lý…":ready?"Sẵn sàng":"Đang khởi động…",12,false);status.setTextColor(MUTED);status.setTextSize(14);status.setPadding(dp(4),0,dp(4),dp(8));
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(0,0,0,dp(20));scroll.addView(body);
     }
@@ -130,9 +178,9 @@ public class MainActivity extends FragmentActivity {
     }
     private LinearLayout card(String heading,String detail,Runnable action,int accent,int background){
         LinearLayout l=column(body);l.setPadding(dp(12),dp(8),dp(12),dp(8));
-        GradientDrawable bg=new GradientDrawable();bg.setColor(background);bg.setCornerRadius(dp(14));bg.setStroke(dp(2),accent);l.setBackground(bg);l.setElevation(dp(2));
+        l.setPadding(dp(14),dp(10),dp(14),dp(10));GradientDrawable bg=shape(background,accent==BLUE?LINE:accent,12);l.setBackground(bg);l.setElevation(0);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(5),0,dp(5));l.setLayoutParams(p);
-        TextView title=text(l,heading,17,true);title.setTextColor(accent);text(l,detail,14,false);
+        TextView title=text(l,heading,17,true);title.setText(withPlate(heading));title.setTextColor(accent==BLUE?INK:accent);title.setLineSpacing(dp(4),1f);TextView sub=text(l,detail,14,false);sub.setTextColor(Color.rgb(59,81,102));
         if(action!=null){l.setOnClickListener(v->{if(!busy)action.run();});l.setFocusable(true);l.setContentDescription(heading+". "+detail+". Nhấn để xem.");}
         return l;
     }
@@ -207,11 +255,17 @@ public class MainActivity extends FragmentActivity {
         if(state==null){login();return;}
         shell(state.optJSONObject("organization").optString("name"));
         LinearLayout top=new LinearLayout(this);body.addView(top);Button sync=button(top,"Đồng bộ",()->operation("read",obj(),r->render(),true));Button settings=button(top,"Cài đặt",this::account);Button exit=button(top,"Thoát",this::confirmExit);
-        for(Button b:new Button[]{sync,settings,exit})b.setLayoutParams(new LinearLayout.LayoutParams(0,dp(52),1));exit.setTextColor(RED);
+        for(Button b:new Button[]{sync,settings,exit}){secondary(b);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(3),dp(4),dp(3),dp(8));b.setLayoutParams(lp);b.setTextSize(15);}exit.setTextColor(RED);
         text(body,page+" · "+me("name"),19,true);
         switch(page){case "Xe":cars();break;case "Chi phí":transactions();break;case "Báo cáo":reports();break;default:overview();}
         LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);root.addView(nav);
-        for(String name:new String[]{"Tổng quan","Xe","Chi phí","Báo cáo"}){Button b=button(nav,name,()->{page=name;render();});b.setTextSize(14);b.setTextColor(page.equals(name)?BLUE:INK);b.setLayoutParams(new LinearLayout.LayoutParams(0,dp(58),1));}
+        GradientDrawable navBg=new GradientDrawable();navBg.setColor(Color.WHITE);nav.setBackground(navBg);nav.setElevation(dp(6));nav.setPadding(0,dp(4),0,dp(4));
+        LinearLayout.LayoutParams navParams=(LinearLayout.LayoutParams)nav.getLayoutParams();navParams.setMargins(-dp(12),0,-dp(12),0);nav.setLayoutParams(navParams);
+        String[] navNames={"Tổng quan","Xe","Chi phí","Báo cáo"};int[] navIcons={R.drawable.ic_nav_overview,R.drawable.ic_nav_cars,R.drawable.ic_nav_transactions,R.drawable.ic_nav_reports};
+        for(int i=0;i<navNames.length;i++){String name=navNames[i];boolean active=page.equals(name);Button b=button(nav,name,()->{page=name;render();});
+            b.setTextSize(13);b.setBackground(shape(active?TINT:Color.WHITE,0,10));b.setTextColor(active?PRIMARY_DARK:MUTED);b.setPadding(0,dp(6),0,dp(4));
+            Drawable icon=getDrawable(navIcons[i]);if(icon!=null){icon=icon.mutate();icon.setTintList(ColorStateList.valueOf(active?BLUE:MUTED));b.setCompoundDrawablesWithIntrinsicBounds(null,icon,null,null);b.setCompoundDrawablePadding(dp(2));}
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(62),1);lp.setMargins(dp(3),0,dp(3),0);b.setLayoutParams(lp);if(active)b.setContentDescription(name+", đang mở");}
         homeScreen=true;
         if(state.optInt("pending")>0)status.setText(state.optInt("pending")+" giao dịch đang chờ Admin đồng bộ");
     }
