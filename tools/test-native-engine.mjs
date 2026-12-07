@@ -33,6 +33,9 @@ assert.throws(()=>native.exportExcel(data,'monthly',{from:'2026-10-02',to:'2026-
 const enriched=native.enrich({data});
 assert.equal(enriched.monthly.length,1);assert.equal(enriched.monthly[0].total,123456789);
 assert.equal(enriched.periods.length,1);assert.equal(enriched.periods[0].userId,'self');
+// Tài khoản phải đổi mật khẩu lần đầu: máy chủ chỉ trả dữ liệu rút gọn, enrich không được lỗi.
+const brief=native.enrich({token:'first',mustChange:true,data:{organization:{name:'Đội Xe'},me:{id:'new',role:'admin',mustChange:true},revision:1}});
+assert.equal(brief.mustChange,true);assert.equal(brief.monthly,undefined);
 
 assert.equal((await native.dispatch('health',{})).version,'4.8.4-native.1');
 const login=await native.dispatch('login',{username:'driver1',password:'secret'});assert.equal(login.data.organization.name,'Đội Xe');

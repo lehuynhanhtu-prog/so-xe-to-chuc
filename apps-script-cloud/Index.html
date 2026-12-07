@@ -446,15 +446,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
   // web/reports.mjs
   function visibleTransactions(state2) {
-    if (state2.me?.role !== "driver") return state2.transactions;
-    return state2.transactions.filter((t) => t.enteredBy === state2.me.id || (t.onBehalf || t.enteredBy !== t.enteredFor) && t.enteredFor === state2.me.id && state2.carChoices.some((c) => c.id === t.carId && c.assignedUserId === state2.me.id));
+    const all = state2.transactions || [];
+    if (state2.me?.role !== "driver") return all;
+    return all.filter((t) => t.enteredBy === state2.me.id || (t.onBehalf || t.enteredBy !== t.enteredFor) && t.enteredFor === state2.me.id && (state2.carChoices || []).some((c) => c.id === t.carId && c.assignedUserId === state2.me.id));
   }
   function selectTransactions(state2, filters2 = {}) {
     return visibleTransactions(state2).filter((t) => (!filters2.carId || t.carId === filters2.carId) && (!filters2.category || t.category === filters2.category) && (!filters2.from || t.date >= filters2.from) && (!filters2.to || t.date <= filters2.to)).sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt));
   }
   function monthlySummary(state2, filters2, categories2) {
     const list = selectTransactions(state2, filters2), visible = visibleTransactions(state2), rows = [];
-    for (const car of state2.carChoices.filter((c) => !filters2.carId || c.id === filters2.carId)) {
+    for (const car of (state2.carChoices || []).filter((c) => !filters2.carId || c.id === filters2.carId)) {
       const entries = list.filter((t) => t.carId === car.id), months = [...new Set(entries.map((t) => t.date.slice(0, 7)))].sort().reverse();
       for (const month of months) {
         const current = entries.filter((t) => t.date.startsWith(month)), prior = visible.filter((t) => t.carId === car.id && t.date < month + "-01"), closingOdo = Math.max(...current.map((t) => t.odo || 0)), distance = prior.length ? Math.max(0, closingOdo - Math.max(...prior.map((t) => t.odo || 0))) : null, liters = current.filter((t) => t.category === "fuel").reduce((s, t) => s + (t.liters || 0), 0);
