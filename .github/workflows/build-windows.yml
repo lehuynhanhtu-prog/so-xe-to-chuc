@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['windows-portable/**', 'docs/downloads/**', '.github/workflows/build-windows.yml', 'package.json', 'tools/package-platform-web.py']
+    paths: ['windows-portable/**', 'docs/downloads/So-Xe-iOS.mobileconfig', '.github/workflows/build-windows.yml', 'package.json', 'tools/package-platform-web.py', 'docs/release-4.8.6.md']
 permissions:
   contents: write
 concurrency:
@@ -11,7 +11,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   windows:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -33,38 +32,32 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Compile failed' }
       - name: Package and checksum
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           New-Item -ItemType Directory -Path dist -Force | Out-Null
-          if (Test-Path docs/downloads/So-Xe-To-Chuc-Android-4.8.3.apk) { Copy-Item docs/downloads/So-Xe-To-Chuc-Android-4.8.3.apk dist/ }
-          Compress-Archive -Path windows-portable/SoXeLauncher.exe,windows-portable/Chay-So-Xe.bat,windows-portable/HUONG-DAN.txt -DestinationPath dist/So-Xe-To-Chuc-Windows-4.8.3.zip
-          Copy-Item docs/downloads/So-Xe-iOS.mobileconfig dist/So-Xe-To-Chuc-iOS-4.8.3.mobileconfig
-          Copy-Item docs/downloads/So-Xe-To-Chuc-Web-4.8.3.zip dist/
+          Compress-Archive -Path windows-portable/SoXeLauncher.exe,windows-portable/Chay-So-Xe.bat,windows-portable/HUONG-DAN.txt -DestinationPath dist/So-Xe-To-Chuc-Windows.zip
+          Copy-Item docs/downloads/So-Xe-iOS.mobileconfig dist/So-Xe-To-Chuc-iPhone.mobileconfig
+          Copy-Item "docs/downloads/So-Xe-To-Chuc-Web-$version.zip" dist/So-Xe-To-Chuc-Web.zip
           Get-ChildItem dist -File | ForEach-Object {
             "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
-          } | Set-Content -Encoding utf8 dist/SHA256SUMS.txt
-      - name: Publish platform downloads
+          } | Set-Content -Encoding utf8 dist/SHA256SUMS-Windows-Web.txt
+      - name: Publish to the shared 4.8.6 release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = 'platform-v4.8.3'
+          $tag = 'v4.8.6'
+          $title = 'Sổ Xe Tổ Chức 4.8.6'
           $assets = (Get-ChildItem dist -File).FullName
-          git tag --force $tag '${{ github.sha }}'
-          git push origin "refs/tags/$tag" --force
-          if ($LASTEXITCODE -ne 0) { throw 'Release tag synchronization failed' }
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag --verify-tag --title 'Sổ Xe Tổ Chức 4.8.3' --notes-file docs/release-4.8.3.md
-          } else {
-            gh release edit $tag --title 'Sổ Xe Tổ Chức 4.8.3' --notes-file docs/release-4.8.3.md
+            gh release create $tag --target '${{ github.sha }}' --title $title --notes-file docs/release-4.8.6.md --latest=false
+            if ($LASTEXITCODE -ne 0) { gh release edit $tag --title $title --notes-file docs/release-4.8.6.md }
           }
-          if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
           gh release upload $tag @assets --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Release publish failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: So-Xe-To-Chuc-Platforms-4.8.3
+          name: So-Xe-To-Chuc-Windows-Web-4.8.6
           path: dist/
           if-no-files-found: error

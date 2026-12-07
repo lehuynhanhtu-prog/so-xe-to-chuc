@@ -1,12 +1,21 @@
 > Tài liệu kỹ thuật dành cho người phát triển và người vận hành. Người dùng thông thường xem [README](README.md).
 
-# Sổ Xe Tổ Chức — 4.8.3 một Google
+# Sổ Xe Tổ Chức — 4.8.6 một Google
+
+## Phát hành thống nhất (từ 4.8.6)
+
+- Mọi nền tảng dùng chung một số phiên bản (`package.json`, `android/app/build.gradle`, chân trang `web/cloud.html` và `web/index.html`).
+- Hai workflow `build-android.yml` và `build-windows.yml` cùng đăng lên **một** bản phát hành `vX.Y.Z` (cùng nhóm `concurrency: platform-release`). Tệp tải về không kèm số phiên bản (`So-Xe-To-Chuc-Android.apk`, `So-Xe-To-Chuc-Windows.zip`, `So-Xe-To-Chuc-iPhone.mobileconfig`, `So-Xe-To-Chuc-Web.zip`) nên link `releases/latest/download/...` trên README và trang tải luôn đúng.
+- Web, iPhone và Windows mở ứng dụng web `docs/app/` (dựng bằng `tools/build-pwa.mjs`); Android là mã Android riêng theo cùng bảng màu.
+- Khi lên bản mới: đổi số phiên bản ở 4 chỗ trên, đổi `tag`/`title`/tệp ghi chú trong hai workflow, thêm `docs/release-X.Y.Z.md`, rồi triển khai lại `apps-script-cloud/` lên Apps Script nếu giao diện Apps Script thay đổi.
+
+## Ghi chú 4.8.3
 
 Bản một Google dùng Apps Script chạy dưới tài khoản chủ dữ liệu. Admin và NSD đăng nhập bằng tên/mật khẩu app; không cần kết nối Google trên thiết bị NSD.
 
 - Mã triển khai mới: [`apps-script-cloud/`](apps-script-cloud/), **không phải** thư mục Apps Script cũ và không phải repo/project Sổ xe V2.
 - [Hướng dẫn triển khai và chuyển dữ liệu](apps-script-cloud/DEPLOY.md).
-- [Gói triển khai Apps Script](docs/downloads/So-Xe-To-Chuc-Apps-Script-4.8.3-cloud.1.zip).
+- [Gói triển khai Apps Script](docs/downloads/So-Xe-To-Chuc-Apps-Script-4.8.6-cloud.1.zip).
 - `web/cloud.html` giữ giao diện nghiệp vụ 4.8.3; build tạo `apps-script-cloud/Index.html` tự chứa toàn bộ JavaScript/CSS, không tải mô-đun từ Pages.
 - `web/index.html` / `docs/index.html` là đường dẫn đăng nhập chính của NSD và tự chuyển đến Web App một Google trong `web/cloud-config.js`.
 - `web/chuyen-doi.html` / `docs/chuyen-doi.html` là trang riêng cho Admin mở dịch vụ hoặc mở **bản 4.8.3 hai Google** để sao lưu; không chuyển dữ liệu tự động.

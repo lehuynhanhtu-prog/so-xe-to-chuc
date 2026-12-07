@@ -8,7 +8,7 @@ const web=readFileSync('web/legacy-two-google.html','utf8');
 const published=readFileSync('docs/index.html','utf8');
 const migration=readFileSync('docs/chuyen-doi.html','utf8');
 if(!published.startsWith('<!doctype html>')||!published.includes('<title>Đăng nhập · Sổ Xe Tổ Chức</title>'))throw new Error('Published Web entry is not valid HTML.');
-if(!published.includes('location.replace(endpoint)')||!published.includes('Đang mở đăng nhập'))throw new Error('Published Web entry must redirect to the main NSD login.');
+if(!published.includes("location.replace('app/'")||!published.includes('Đang mở đăng nhập'))throw new Error('Published Web entry must redirect to the web app (app/).');
 if(!migration.includes('legacy-two-google.html')||!migration.includes('Chuyển đổi và quản trị đường dẫn'))throw new Error('Admin migration page is missing.');
 if(web.includes('google.script.run'))throw new Error('Web v3 must not call Apps Script.');
 if(!web.includes('SO_XE_GOOGLE_CONFIG'))throw new Error('Google config missing.');
