@@ -33,7 +33,8 @@ async function rpc(method,request={}){
 
 export function enrich(result){
  if(result?.token)token=result.token;
- if(result?.data){
+ // Tài khoản phải đổi mật khẩu lần đầu chỉ nhận dữ liệu rút gọn (không có xe/giao dịch): không tính báo cáo.
+ if(result?.data&&!result.mustChange&&!result.data.me?.mustChange&&Array.isArray(result.data.carChoices)){
   const state=result.data;
   return {...result,reminders:vehicleReminders(state,new Date().toLocaleDateString('sv-SE')),monthly:monthlySummary(state,{},categories),periods:managementPeriods(state).map(p=>({...p,duration:durationText(p.milliseconds)}))};
  }
