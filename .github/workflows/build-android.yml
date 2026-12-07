@@ -133,3 +133,14 @@ jobs:
           path: |
             android/app/build/outputs/androidTest-results/
             android/native-screenshots/
+
+      # Ảnh chụp màn hình từ thiết bị ảo, đưa lên nhánh ci-screenshots để xem lại giao diện trong PR.
+      - name: Publish screenshots for review
+        if: always() && github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          [ -d android/native-screenshots ] || { echo "Không có ảnh chụp."; exit 0; }
+          cd android/native-screenshots
+          git init -q && git checkout -q -b ci-screenshots
+          git add -A && git -c user.name="github-actions[bot]" -c user.email="41898283+github-actions[bot]@users.noreply.github.com" commit -qm "Ảnh chụp Android ${{ github.event.pull_request.head.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots

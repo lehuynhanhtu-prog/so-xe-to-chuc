@@ -58,7 +58,8 @@ public class MainActivity extends FragmentActivity {
     private LoginAttempt loginAttempt;
     private Typeface fontRegular=Typeface.DEFAULT,fontBold=Typeface.DEFAULT_BOLD;
     private static final Pattern PLATE=Pattern.compile("^[0-9]{2}[A-ZĐ][A-Z0-9]{0,2}-[0-9]{3}\\.?[0-9]{1,2}");
-    private LinearLayout root,body;
+    private LinearLayout root,body,header,headerActions;
+    private TextView headerSubtitle;
     private TextView status;
     private JSONObject state,presentation;
     private boolean ready,busy,stopped,homeScreen;
@@ -160,18 +161,51 @@ public class MainActivity extends FragmentActivity {
         LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.setMargins(0,dp(5),0,dp(5));b.setLayoutParams(bp);
         // Nút xóa: viền đỏ; nút phụ (ngày, đóng, quay lại…): nền trắng viền xám; còn lại là nút chính màu xanh.
         String l=label.toLowerCase(Locale.ROOT);
-        if(l.startsWith("xóa")||l.startsWith("bỏ")||l.startsWith("thoát")){b.setBackground(shape(Color.WHITE,Color.rgb(241,205,201),10));b.setTextColor(RED);}
-        else if(l.startsWith("chọn ngày")||l.matches("[0-9]{2}/[0-9]{2}/[0-9]{4}.*")||l.startsWith("đóng")||l.startsWith("hủy")||l.startsWith("quay lại")||l.startsWith("hiện")||l.startsWith("ẩn"))secondary(b);
+        if((l.startsWith("xóa")||l.startsWith("bỏ")||l.startsWith("thoát"))&&!l.startsWith("bỏ lọc")){b.setBackground(shape(Color.WHITE,Color.rgb(241,205,201),10));b.setTextColor(RED);}
+        else if(l.startsWith("chọn ngày")||l.matches("[0-9]{2}/[0-9]{2}/[0-9]{4}.*")||l.startsWith("đóng")||l.startsWith("hủy")||l.startsWith("quay lại")||l.startsWith("hiện")||l.startsWith("ẩn")||l.startsWith("bỏ lọc")||l.startsWith("lọc")||l.startsWith("bàn giao xe")||l.startsWith("người dùng")||l.startsWith("xuất")||l.startsWith("đăng xuất")||l.startsWith("đổi mật khẩu")||l.startsWith("sao lưu")||l.startsWith("sửa tên")||l.startsWith("bật đăng nhập")||l.startsWith("tắt đăng nhập"))secondary(b);
         b.setOnClickListener(v->{if(!busy)action.run();});parent.addView(b);return b;
     }
     private void shell(String title){
         homeScreen=false;
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(PAPER);
-        root.setPadding(dp(12),0,dp(12),0);root.setFitsSystemWindows(true);setContentView(root);
+        root.setFitsSystemWindows(true);setContentView(root);
         if(engine!=null)engine.attachTo(root);
-        TextView heading=text(root,title,23,true);heading.setPadding(dp(4),dp(14),dp(4),dp(2));status=text(root,busy?"Đang xử lý…":ready?"Sẵn sàng":"Đang khởi động…",12,false);status.setTextColor(MUTED);status.setTextSize(14);status.setPadding(dp(4),0,dp(4),dp(8));
+        // Thanh đầu trang: nền trắng, tên màn hình, dòng phụ, trạng thái đồng bộ; nút thao tác nhỏ bên phải.
+        header=new LinearLayout(this);header.setOrientation(LinearLayout.HORIZONTAL);header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setBackgroundColor(Color.WHITE);header.setElevation(dp(2));header.setPadding(dp(16),dp(12),dp(10),dp(10));root.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout titles=new LinearLayout(this);titles.setOrientation(LinearLayout.VERTICAL);header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
+        TextView heading=text(titles,title,21,true);heading.setPadding(0,0,0,0);heading.setTextSize(21);
+        headerSubtitle=text(titles,"",14,false);headerSubtitle.setTextSize(14);headerSubtitle.setTextColor(MUTED);headerSubtitle.setPadding(0,dp(1),0,0);headerSubtitle.setVisibility(View.GONE);
+        status=text(titles,busy?"Đang xử lý…":ready?"Sẵn sàng":"Đang khởi động…",12,false);status.setTextColor(MUTED);status.setTextSize(13);status.setPadding(0,dp(2),0,0);
+        headerActions=new LinearLayout(this);headerActions.setOrientation(LinearLayout.HORIZONTAL);header.addView(headerActions,new LinearLayout.LayoutParams(-2,-2));
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(0,0,0,dp(20));scroll.addView(body);
+        body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(10),dp(14),dp(24));scroll.addView(body);
+    }
+    private Button headerButton(String label,Runnable action){
+        Button b=button(headerActions,label,action);secondary(b);b.setTextSize(14);b.setMinHeight(dp(40));b.setMinimumHeight(dp(40));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(12),0,dp(12),0);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(40));lp.setMargins(dp(6),0,0,0);b.setLayoutParams(lp);return b;
+    }
+    private TextView section(String title){
+        TextView s=text(body,title,17,true);s.setTextSize(17);s.setPadding(dp(2),dp(18),dp(2),dp(6));return s;
+    }
+    private TextView chip(LinearLayout parent,String value,int fg,int bg){
+        TextView c=new TextView(this);c.setText(value);c.setTextSize(13);c.setTypeface(fontBold);c.setTextColor(fg);c.setBackground(shape(bg,0,99));c.setPadding(dp(10),dp(3),dp(10),dp(4));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(0,dp(6),0,dp(2));parent.addView(c,lp);return c;
+    }
+    private static String roleName(String role){return "admin".equals(role)?"Admin":"viewer".equals(role)?"Admin chỉ xem":"Người quản lý/lái xe";}
+    /** Thẻ danh sách: tiêu đề (biển số dạng khung) bên trái, số tiền bên phải, nhãn trạng thái và dòng mô tả bên dưới. */
+    private LinearLayout item(String title,String trailing,String chipText,int chipFg,int chipBg,String meta,Runnable action,int accent,int background){
+        LinearLayout l=column(body);l.setPadding(dp(14),dp(12),dp(14),dp(12));l.setBackground(shape(background,accent==BLUE?LINE:accent,12));l.setElevation(0);
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(5),0,dp(5));l.setLayoutParams(p);
+        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);l.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        TextView head=new TextView(this);head.setText(withPlate(title));head.setTextSize(16);head.setTypeface(fontBold);head.setTextColor(accent==BLUE?INK:accent);head.setLineSpacing(dp(4),1f);row.addView(head,new LinearLayout.LayoutParams(0,-2,1));
+        if(trailing!=null&&!trailing.isEmpty()){TextView amount=new TextView(this);amount.setText(trailing);amount.setTextSize(17);amount.setTypeface(fontBold);amount.setTextColor(INK);amount.setGravity(Gravity.END);amount.setPadding(dp(10),0,0,0);row.addView(amount,new LinearLayout.LayoutParams(-2,-2));}
+        if(chipText!=null&&!chipText.isEmpty())chip(l,chipText,chipFg,chipBg);
+        if(meta!=null&&!meta.trim().isEmpty()){TextView sub=new TextView(this);sub.setText(meta.trim());sub.setTextSize(14);sub.setTypeface(fontRegular);sub.setTextColor(Color.rgb(59,81,102));sub.setLineSpacing(dp(2),1f);sub.setPadding(0,dp(6),0,0);l.addView(sub);}
+        String description=title+(trailing==null?"":" · "+trailing)+(chipText==null?"":". "+chipText)+(meta==null?"":". "+meta);
+        l.setContentDescription(description+(action==null?"":". Nhấn để xem."));
+        if(action!=null){l.setClickable(true);l.setFocusable(true);l.setOnClickListener(v->{if(!busy)action.run();});}
+        return l;
     }
     private LinearLayout card(String heading,String detail,Runnable action){
         return card(heading,detail,action,BLUE,Color.WHITE);
@@ -190,6 +224,11 @@ public class MainActivity extends FragmentActivity {
     private void login(){
         state=null;presentation=null;
         shell("Đăng nhập Sổ Xe Tổ Chức");
+        LinearLayout brand=new LinearLayout(this);brand.setOrientation(LinearLayout.HORIZONTAL);brand.setGravity(Gravity.CENTER_VERTICAL);brand.setPadding(0,dp(14),0,dp(10));body.addView(brand);
+        ImageView logo=new ImageView(this);Drawable car=getDrawable(R.drawable.ic_nav_cars);if(car!=null){car=car.mutate();car.setTint(Color.WHITE);logo.setImageDrawable(car);}
+        logo.setBackground(shape(BLUE,0,14));logo.setPadding(dp(12),dp(12),dp(12),dp(12));brand.addView(logo,new LinearLayout.LayoutParams(dp(52),dp(52)));
+        LinearLayout brandText=new LinearLayout(this);brandText.setOrientation(LinearLayout.VERTICAL);brandText.setPadding(dp(12),0,0,0);brand.addView(brandText);
+        TextView appName=text(brandText,"Sổ Xe Tổ Chức",19,true);appName.setPadding(0,0,0,0);TextView tagline=text(brandText,"Quản lý xe và chi phí dùng chung",14,false);tagline.setTextSize(14);tagline.setTextColor(MUTED);tagline.setPadding(0,0,0,0);
         String pendingName=loginAttempt!=null&&loginAttempt.pending?loginAttempt.username:prefs.getString("lastUsername","");
         String pendingPassword=loginAttempt!=null&&loginAttempt.pending?loginAttempt.password:"";
         Form f=new Form();f.input("username","Tên đăng nhập",pendingName,false);f.password("password","Mật khẩu",pendingPassword);
@@ -254,13 +293,13 @@ public class MainActivity extends FragmentActivity {
     private void render(){
         if(state==null){login();return;}
         shell(state.optJSONObject("organization").optString("name"));
-        LinearLayout top=new LinearLayout(this);body.addView(top);Button sync=button(top,"Đồng bộ",()->operation("read",obj(),r->render(),true));Button settings=button(top,"Cài đặt",this::account);Button exit=button(top,"Thoát",this::confirmExit);
-        for(Button b:new Button[]{sync,settings,exit}){secondary(b);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(3),dp(4),dp(3),dp(8));b.setLayoutParams(lp);b.setTextSize(15);}exit.setTextColor(RED);
-        text(body,page+" · "+me("name"),19,true);
+        headerSubtitle.setText(me("name")+" · "+roleName(me("role")));headerSubtitle.setVisibility(View.VISIBLE);
+        headerButton("Đồng bộ",()->operation("read",obj(),r->render(),true));headerButton("Cài đặt",this::account);
+        TextView pageTitle=text(body,page,22,true);pageTitle.setTextSize(22);pageTitle.setPadding(dp(2),dp(6),dp(2),dp(4));
         switch(page){case "Xe":cars();break;case "Chi phí":transactions();break;case "Báo cáo":reports();break;default:overview();}
         LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);root.addView(nav);
         GradientDrawable navBg=new GradientDrawable();navBg.setColor(Color.WHITE);nav.setBackground(navBg);nav.setElevation(dp(6));nav.setPadding(0,dp(4),0,dp(4));
-        LinearLayout.LayoutParams navParams=(LinearLayout.LayoutParams)nav.getLayoutParams();navParams.setMargins(-dp(12),0,-dp(12),0);nav.setLayoutParams(navParams);
+        
         String[] navNames={"Tổng quan","Xe","Chi phí","Báo cáo"};int[] navIcons={R.drawable.ic_nav_overview,R.drawable.ic_nav_cars,R.drawable.ic_nav_transactions,R.drawable.ic_nav_reports};
         for(int i=0;i<navNames.length;i++){String name=navNames[i];boolean active=page.equals(name);Button b=button(nav,name,()->{page=name;render();});
             b.setTextSize(13);b.setBackground(shape(active?TINT:Color.WHITE,0,10));b.setTextColor(active?PRIMARY_DARK:MUTED);b.setPadding(0,dp(6),0,dp(4));
@@ -271,17 +310,22 @@ public class MainActivity extends FragmentActivity {
     }
     private void overview(){
         double total=0;for(int i=0;i<list("transactions").length();i++)total+=list("transactions").optJSONObject(i).optDouble("amount");
-        card("Tổng quan đội xe",list("cars").length()+" xe · "+list("transactions").length()+" giao dịch\nTổng chi phí: "+money(total)+" ₫",null,BLUE,Color.rgb(242,248,253));
-        text(body,"Xe đang và đã quản lý",18,true);for(int i=0;i<list("cars").length();i++){JSONObject c=list("cars").optJSONObject(i);String assigned=find("carChoices",c.optString("id")).optString("assignedUserId");boolean managed=admin()||assigned.equals(me("id"));LinearLayout vehicle=card(c.optString("plate")+" · "+c.optString("name"),(managed?"ĐANG QUẢN LÝ":"ĐÃ BÀN GIAO")+" · ODO "+money(c.optDouble("odo"))+" km",()->viewCar(c),managed?BLUE:Color.rgb(115,130,145),managed?Color.WHITE:Color.rgb(245,247,249));if(!managed)vehicle.setAlpha(0.65f);}
-        text(body,"Cảnh báo đến hạn",18,true);JSONArray reminders=presentation.optJSONArray("reminders");int count=0;
+        // Ô nổi bật: tổng chi phí trong phạm vi được xem.
+        LinearLayout hero=column(body);hero.setBackground(shape(BLUE,0,14));hero.setPadding(dp(18),dp(16),dp(18),dp(16));
+        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.setMargins(0,dp(6),0,dp(4));hero.setLayoutParams(hp);
+        TextView heroLabel=text(hero,"Tổng chi phí",14,false);heroLabel.setTextSize(14);heroLabel.setTextColor(Color.rgb(207,230,226));heroLabel.setPadding(0,0,0,0);
+        TextView heroValue=text(hero,money(total)+" ₫",30,true);heroValue.setTextSize(30);heroValue.setTextColor(Color.WHITE);heroValue.setPadding(0,dp(2),0,dp(2));
+        TextView heroNote=text(hero,list("cars").length()+" xe · "+list("transactions").length()+" giao dịch",14,false);heroNote.setTextSize(14);heroNote.setTextColor(Color.rgb(207,230,226));heroNote.setPadding(0,0,0,0);
+        section("Xe đang và đã quản lý");for(int i=0;i<list("cars").length();i++){JSONObject c=list("cars").optJSONObject(i);String assigned=find("carChoices",c.optString("id")).optString("assignedUserId");boolean managed=admin()||assigned.equals(me("id"));LinearLayout vehicle=item(c.optString("plate")+" · "+c.optString("name"),money(c.optDouble("odo"))+" km",admin()?null:managed?"Đang quản lý":"Đã bàn giao",managed?PRIMARY_DARK:MUTED,managed?TINT:Color.rgb(237,241,244),admin()?"Quản lý/Lái xe: "+person(assigned):null,()->viewCar(c),BLUE,managed?Color.WHITE:Color.rgb(247,249,250));if(!managed)vehicle.setAlpha(0.75f);}
+        section("Cảnh báo đến hạn");JSONArray reminders=presentation.optJSONArray("reminders");int count=0;
         if(reminders!=null)for(int i=0;i<reminders.length();i++){
             JSONObject r=reminders.optJSONObject(i);if("valid".equals(r.optString("level")))continue;
             JSONObject t=r.optJSONObject("transaction"),c=r.optJSONObject("car");count++;
-            String level=r.optString("level"),statusText="warning".equals(level)?"SẮP ĐẾN HẠN":"due".equals(level)?"ĐẾN HẠN":"ĐÃ QUÁ HẠN";
-            card(category(t.optString("category"))+" · "+c.optString("plate"),statusText+"\nQuản lý/Lái xe: "+person(find("carChoices",c.optString("id")).optString("assignedUserId"))+"\nĐến hạn: "+date(r.optString("dueDate"))+(r.isNull("leftKm")?"":" · Còn "+money(r.optDouble("leftKm"))+" km"),()->viewReminder(r),categoryAccent(t.optString("category")),reminderBackground(level));
+            String level=r.optString("level"),statusText="warning".equals(level)?"Sắp đến hạn":"due".equals(level)?"Đến hạn":"Đã quá hạn";boolean late=!"warning".equals(level);
+            item(c.optString("plate")+" · "+category(t.optString("category")),null,statusText,late?RED:Color.rgb(154,91,0),late?Color.rgb(255,240,239):Color.rgb(255,244,222),"Đến hạn: "+date(r.optString("dueDate"))+(r.isNull("leftKm")?"":" · Còn "+money(r.optDouble("leftKm"))+" km")+"\nQuản lý/Lái xe: "+person(find("carChoices",c.optString("id")).optString("assignedUserId")),()->viewReminder(r),BLUE,Color.WHITE);
         }
-        if(count==0)text(body,"Chưa có mục sắp đến hạn.",14,false);
-        text(body,"Giao dịch gần đây",18,true);List<JSONObject> recent=sortedTransactions();for(int i=0;i<Math.min(8,recent.size());i++)transactionCard(recent.get(i));
+        if(count==0){TextView none=text(body,"Không có mục nào sắp đến hạn.",14,false);none.setTextSize(14);none.setTextColor(MUTED);}
+        section("Giao dịch gần đây");List<JSONObject> recent=sortedTransactions();for(int i=0;i<Math.min(8,recent.size());i++)transactionCard(recent.get(i));
     }
     private List<JSONObject> sortedTransactions(){
         List<JSONObject> rows=new ArrayList<>();
@@ -293,15 +337,17 @@ public class MainActivity extends FragmentActivity {
         rows.sort((a,b)->b.optString("date").compareTo(a.optString("date")));return rows;
     }
     private void transactionCard(JSONObject t){
-        card(car(t.optString("carId"))+" · "+category(t.optString("category"))+" · "+money(t.optDouble("amount"))+" ₫",
-            date(t.optString("date"))+" · "+person(t.optString("enteredBy"))+(t.optBoolean("onBehalf")?" · Nhập hộ "+person(t.optString("enteredFor")):"")+"\n"+t.optString("description")+" · ODO "+money(t.optDouble("odo")),()->viewTransaction(t));
+        String description=t.optString("description").trim();
+        item(car(t.optString("carId"))+" · "+category(t.optString("category")),money(t.optDouble("amount"))+" ₫",t.optBoolean("onBehalf")?"Nhập hộ "+person(t.optString("enteredFor")):null,Color.rgb(137,85,12),Color.rgb(255,244,223),
+            date(t.optString("date"))+" · "+person(t.optString("enteredBy"))+"\n"+(description.isEmpty()?"":description+" · ")+"ODO "+money(t.optDouble("odo"))+" km",()->viewTransaction(t),BLUE,Color.WHITE);
     }
     private void cars(){
-        if(admin()){button(body,"+ Thêm xe",()->editCar(obj()));button(body,"Người sử dụng",this::users);}
-        button(body,"Bàn giao xe",this::handovers);
+        if(admin()){button(body,"+ Thêm xe",()->editCar(obj()));button(body,"Người dùng",this::users);}
+        button(body,"Bàn giao xe",this::handovers);section("Danh sách xe");
         if(list("cars").length()==0)text(body,"Chưa có xe trong phạm vi được xem.",15,false);
         for(int i=0;i<list("cars").length();i++){JSONObject c=list("cars").optJSONObject(i);String assigned=find("carChoices",c.optString("id")).optString("assignedUserId"),detail="Quản lý/Lái xe: "+person(assigned)+"\nODO "+money(c.optDouble("odo"))+" km";boolean managed=admin()||assigned.equals(me("id"));JSONObject event=latestManagementEvent(c.optString("id"),managed?"toUserId":"fromUserId");if(!admin()&&managed){detail+="\nĐANG QUẢN LÝ";if(event!=null&&"handover".equals(event.optString("kind")))detail+=" · Nhận bàn giao "+localTime(event.optString("at"))+" từ "+person(event.optString("fromUserId"));}else if(!admin()){detail+="\nĐÃ BÀN GIAO"+(event==null?" · chỉ xem thông tin xe và giao dịch do bạn nhập.":" · "+localTime(event.optString("at"))+" · Người nhận gần nhất: "+person(event.optString("toUserId")));}
-            LinearLayout vehicle=card(c.optString("plate")+" · "+c.optString("name"),detail,()->viewCar(c),managed?BLUE:Color.rgb(115,130,145),managed?Color.WHITE:Color.rgb(245,247,249));if(!managed)vehicle.setAlpha(0.65f);
+            String chipText=admin()?null:managed?"Đang quản lý":"Đã bàn giao";detail=detail.replace("\nĐANG QUẢN LÝ · ","\n").replace("\nĐANG QUẢN LÝ","").replace("\nĐÃ BÀN GIAO · ","\n").replace("\nĐÃ BÀN GIAO","");
+            LinearLayout vehicle=item(c.optString("plate")+" · "+c.optString("name"),null,chipText,managed?PRIMARY_DARK:MUTED,managed?TINT:Color.rgb(237,241,244),detail,()->viewCar(c),BLUE,managed?Color.WHITE:Color.rgb(247,249,250));if(!managed)vehicle.setAlpha(0.75f);
         }
     }
     private JSONObject latestManagementEvent(String carId,String personKey){
@@ -342,7 +388,7 @@ public class MainActivity extends FragmentActivity {
     private void transactions(){
         if(!"viewer".equals(me("role")))button(body,"+ Nhập chi phí",()->editTransaction(obj()));
         button(body,"Lọc giao dịch",this::filters);
-        List<JSONObject> rows=sortedTransactions();text(body,rows.size()+" giao dịch",14,false);for(JSONObject t:rows)transactionCard(t);
+        List<JSONObject> rows=sortedTransactions();double sum=0;for(JSONObject t:rows)sum+=t.optDouble("amount");section(rows.size()+" giao dịch · "+money(sum)+" ₫");for(JSONObject t:rows)transactionCard(t);
     }
     private void filters(){
         shell("Lọc chi phí");Form f=new Form();f.select("carId","Xe",list("cars"),"plate",filterCar,true);
@@ -384,16 +430,16 @@ public class MainActivity extends FragmentActivity {
             .setPositiveButton("Xóa",(d,w)->operation(action,obj("id",record.optString("id"),"version",record.optInt("version"),"operationId",UUID.randomUUID().toString()),r->render(),true)).show();
     }
     private void reports(){
-        double total=0;for(JSONObject t:sortedTransactions())total+=t.optDouble("amount");text(body,"Chi phí trong phạm vi được xem: "+money(total)+" ₫",19,true);
+        double total=0;for(JSONObject t:sortedTransactions())total+=t.optDouble("amount");section("Chi phí trong phạm vi được xem: "+money(total)+" ₫");
         JSONArray months=presentation.optJSONArray("monthly");if(months!=null)for(int i=0;i<months.length();i++){JSONObject m=months.optJSONObject(i);card(m.optString("plate")+" · "+month(m.optString("month")),"Tổng: "+money(m.optDouble("total"))+" ₫\nSố lít: "+money(m.optDouble("liters"))+(m.isNull("rate")?"":" · "+money(m.optDouble("rate"))+" L/100km"),null);}
-        text(body,"Thời gian quản lý xe",18,true);JSONArray periods=presentation.optJSONArray("periods");
+        section("Thời gian quản lý xe");JSONArray periods=presentation.optJSONArray("periods");
         if(periods!=null)for(int i=0;i<periods.length();i++){JSONObject p=periods.optJSONObject(i);boolean ongoing=p.optBoolean("ongoing");LinearLayout row=card(person(p.optString("userId"))+" · "+car(p.optString("carId")),localTime(p.optString("from"))+" → "+(ongoing?"Đang quản lý":localTime(p.optString("to")))+"\n"+p.optString("duration"),null,ongoing?GREEN:BLUE,ongoing?Color.rgb(232,247,238):Color.WHITE);if(ongoing)for(int j=0;j<row.getChildCount();j++)if(row.getChildAt(j) instanceof TextView)((TextView)row.getChildAt(j)).setTypeface(null,Typeface.BOLD);}
         button(body,"Xuất giao dịch CSV",this::exportCsv);
         button(body,"Xuất Excel",this::excelExport);
     }
     private void users(){
-        if(!admin())return;shell("Người sử dụng");button(body,"+ Tạo người dùng",()->editUser(obj()));
-        for(int i=0;i<list("users").length();i++){JSONObject u=list("users").optJSONObject(i);card(u.optString("name")+" · "+u.optString("username"),u.optString("role")+" · "+(u.optBoolean("active")?"Đã khởi tạo":"Chưa khởi tạo"),()->editUser(u));}
+        if(!admin())return;shell("Người dùng");button(body,"+ Tạo người dùng",()->editUser(obj()));
+        for(int i=0;i<list("users").length();i++){JSONObject u=list("users").optJSONObject(i);card(u.optString("name")+" · "+u.optString("username"),roleName(u.optString("role"))+" · "+(u.optBoolean("active")?"Đã đăng nhập":"Chờ đổi mật khẩu lần đầu"),()->editUser(u));}
         button(body,"Quay lại",this::render);
     }
     private void editUser(JSONObject old){
@@ -441,10 +487,10 @@ public class MainActivity extends FragmentActivity {
         });if(!first)button(body,"Hủy",this::account);
     }
     private void account(){
-        shell("Cài đặt");text(body,me("name")+" · "+me("username")+"\nVai trò: "+me("role"),17,true);button(body,"Đổi mật khẩu",()->changePassword(false));
+        shell("Cài đặt");text(body,me("name")+" · "+me("username")+"\nVai trò: "+roleName(me("role")),17,true);button(body,"Đổi mật khẩu",()->changePassword(false));
         if(vault.available()&&!loginPassword.isEmpty())button(body,"Bật đăng nhập bằng vân tay",()->vault.authenticate(obj("username",loginName,"password",loginPassword),(r,error)->{if(error!=null)message(error);else message("Đã bật đăng nhập vân tay trên thiết bị này.");}));
         if(vault.exists())button(body,"Tắt đăng nhập vân tay",()->{vault.clear();account();});
-        if(admin()){button(body,"Người sử dụng",this::users);button(body,"Sao lưu và phục hồi",this::backup);button(body,"Sửa tên tổ chức",this::renameOrganization);button(body,"Xóa tổ chức",this::deleteOrganization);}
+        if(admin()){button(body,"Người dùng",this::users);button(body,"Sao lưu và phục hồi",this::backup);button(body,"Sửa tên tổ chức",this::renameOrganization);button(body,"Xóa tổ chức",this::deleteOrganization);}
         button(body,"Đăng xuất",()->{state=presentation=null;loginAttempt.clear();loginPassword=loginName="";filterCar=filterCategory=filterFrom=filterTo="";engine.call("logout",obj(),(r,e)->login());});button(body,"Thoát chương trình",this::confirmExit);button(body,"Quay lại",this::render);
     }
     private void renameOrganization(){
@@ -541,10 +587,10 @@ public class MainActivity extends FragmentActivity {
         JSONArray files;
         boolean calculating;
         EditText input(String key,String label,String initial,boolean numeric){
-            LinearLayout group=column(body);groups.put(key,group);text(group,label,14,true);EditText edit=new EditText(MainActivity.this);edit.setTextSize(17);edit.setSingleLine(!key.equals("note")&&!key.equals("description"));
+            LinearLayout group=column(body);groups.put(key,group);TextView fieldLabel=text(group,label,14,true);fieldLabel.setTextSize(14);fieldLabel.setTextColor(Color.rgb(59,81,102));fieldLabel.setPadding(dp(2),dp(12),dp(2),dp(5));EditText edit=new EditText(MainActivity.this);edit.setTextSize(17);edit.setSingleLine(!key.equals("note")&&!key.equals("description"));
             edit.setInputType(numeric?InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL:InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
             if(key.equals("username"))edit.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            edit.setText(initial);edit.setMinHeight(dp(48));group.addView(edit);views.put(key,edit);return edit;
+            edit.setText(initial);edit.setMinHeight(dp(50));edit.setTypeface(fontRegular);edit.setTextColor(INK);edit.setBackground(shape(Color.WHITE,Color.rgb(207,217,225),10));edit.setPadding(dp(14),dp(10),dp(14),dp(10));group.addView(edit);views.put(key,edit);return edit;
         }
         void number(String key,String label,double value){if(!Double.isFinite(value))value=0;input(key,label,value==0?"":String.valueOf(value).replaceAll("\\.0$",""),true);}
         void password(String key,String label,String initial){
@@ -553,8 +599,8 @@ public class MainActivity extends FragmentActivity {
             show.setOnCheckedChangeListener((v,shown)->{int pos=e.getSelectionStart();e.setInputType(InputType.TYPE_CLASS_TEXT|(shown?InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD:InputType.TYPE_TEXT_VARIATION_PASSWORD));e.setSelection(Math.max(0,pos));});
         }
         void options(String key,String label,String[] keys,String[] labels,String initial){
-            LinearLayout group=column(body);groups.put(key,group);text(group,label,14,true);Spinner spinner=new Spinner(MainActivity.this);ArrayAdapter<String> adapter=new ArrayAdapter<>(MainActivity.this,android.R.layout.simple_spinner_item,labels);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            spinner.setAdapter(adapter);spinner.setMinimumHeight(dp(48));group.addView(spinner);views.put(key,spinner);options.put(key,keys);setChoice(key,initial);
+            LinearLayout group=column(body);groups.put(key,group);TextView fieldLabel=text(group,label,14,true);fieldLabel.setTextSize(14);fieldLabel.setTextColor(Color.rgb(59,81,102));fieldLabel.setPadding(dp(2),dp(12),dp(2),dp(5));Spinner spinner=new Spinner(MainActivity.this);ArrayAdapter<String> adapter=new ArrayAdapter<>(MainActivity.this,android.R.layout.simple_spinner_item,labels);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner.setAdapter(adapter);spinner.setMinimumHeight(dp(50));spinner.setBackground(shape(Color.WHITE,Color.rgb(207,217,225),10));spinner.setPadding(dp(6),dp(4),dp(6),dp(4));group.addView(spinner);views.put(key,spinner);options.put(key,keys);setChoice(key,initial);
         }
         void setChoice(String key,String value){String[] keys=options.get(key);for(int i=0;i<keys.length;i++)if(keys[i].equals(value)){((Spinner)views.get(key)).setSelection(i);return;}}
         void select(String key,String label,JSONArray rows,String display,String initial,boolean empty){
@@ -562,7 +608,7 @@ public class MainActivity extends FragmentActivity {
             for(int i=0;i<rows.length();i++){JSONObject r=rows.optJSONObject(i);keys[i+offset]=r.optString("id");labels[i+offset]=r.optString(display);}options(key,label,keys,labels,initial);
         }
         void date(String key,String label,String initial,boolean optional){
-            LinearLayout group=column(body);groups.put(key,group);text(group,label,14,true);dates.put(key,initial);
+            LinearLayout group=column(body);groups.put(key,group);TextView fieldLabel=text(group,label,14,true);fieldLabel.setTextSize(14);fieldLabel.setTextColor(Color.rgb(59,81,102));fieldLabel.setPadding(dp(2),dp(12),dp(2),dp(5));dates.put(key,initial);
             Button b=button(group,initial.isEmpty()?"Chọn ngày":MainActivity.date(initial),()->{
                 Calendar c=Calendar.getInstance();String prior=dates.get(key);if(!prior.isEmpty()){String[] parts=prior.split("-");c.set(Integer.parseInt(parts[0]),Integer.parseInt(parts[1])-1,Integer.parseInt(parts[2]));}
                 new DatePickerDialog(MainActivity.this,(v,y,m,d)->{String value=String.format(Locale.ROOT,"%04d-%02d-%02d",y,m+1,d);dates.put(key,value);((Button)views.get(key)).setText(MainActivity.date(value));},c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)).show();
