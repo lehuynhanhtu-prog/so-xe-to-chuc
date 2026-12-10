@@ -21,7 +21,7 @@ button{min-height:44px}td button{min-height:38px}input,select{min-height:44px}</
 <style id="theme-pro">
 /* Theme: Sổ Xe Tổ Chức — calm office ledger, license-plate accent */
 :root{--ink:#13293d;--ink-2:#3b5166;--muted:#5d7184;--paper:#f2f5f7;--surface:#fff;--line:#dbe3e9;--line-2:#e9eef2;--primary:#176a65;--primary-dark:#0f4f4b;--primary-tint:#e6f2f0;--warn:#9a5b00;--danger:#b42318;--radius:12px;--text:var(--ink);--border:var(--line);font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper)}
-body{background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .stat,.expense-table td:nth-child(4),.vehicle-summary td,table,.recent-transaction strong,.car-odo{font-variant-numeric:tabular-nums}
 h1,h2,h3{color:var(--ink);letter-spacing:-.01em}
 h2{font-weight:700}
@@ -54,7 +54,7 @@ label{font-size:15px;color:var(--ink-2)}
 .plate{display:inline-block;padding:2px 9px 1px;border:2px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink);font-weight:700;font-size:15px;line-height:1.45;letter-spacing:.05em;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3px rgba(19,41,61,.18)}
 .car-card .plate{font-size:17px;padding:3px 11px 2px}
 .car-card{display:flex;flex-direction:column}
-.car-card .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto;padding-top:16px}
+.car-card .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:8px;margin-top:auto;padding-top:16px}
 .car-card .actions button{padding:10px 4px;font-size:15px;white-space:nowrap}
 .car-card>button[data-car-handover]{width:100%;margin-top:8px}
 .car-card>.muted:last-of-type{margin-bottom:4px}
@@ -151,7 +151,8 @@ dialog{border-radius:16px;box-shadow:0 24px 80px rgba(19,41,61,.28)}
  .expense-table td:nth-child(6):empty{display:none}
  .expense-table .expense-meta{gap:8px 20px;margin:8px 0 0}
  /* Vehicle summary: compact two-column cards */
- .vehicle-summary tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 14px;border-color:var(--line)}
+ .vehicle-summary .plate{font-size:14px;letter-spacing:.02em;padding:1px 6px}
+ .vehicle-summary tr{display:grid;grid-template-columns:minmax(max-content,1fr) auto;gap:6px 12px;padding:12px 14px;border-color:var(--line)}
  .vehicle-summary td{display:block;padding:0;text-align:left}
  .vehicle-summary td::before{content:none!important}
  .vehicle-summary td:nth-child(1){grid-column:1;grid-row:1}
@@ -159,6 +160,14 @@ dialog{border-radius:16px;box-shadow:0 24px 80px rgba(19,41,61,.28)}
  .vehicle-summary td:nth-child(2){grid-column:1;grid-row:2;color:var(--ink-2)}
  .vehicle-summary td:nth-child(5){grid-column:2;grid-row:2;text-align:right;color:var(--muted);font-size:15px}
  .vehicle-summary td:nth-child(3){grid-column:1/-1;grid-row:3}
+ /* Recent activity: date + plate on top, description below, amount on the right. No fixed-width columns,
+    so it holds up when Android/iOS text size is set large. */
+ .recent-transaction{grid-template-columns:minmax(0,1fr) auto!important;gap:6px 12px;padding:12px 14px!important;align-items:start}
+ .recent-transaction>span:first-child{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:500;color:var(--muted);font-size:15px;min-width:0}
+ .recent-transaction>span:first-child small{margin:0;display:inline-block;padding:1px 8px;border:2px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink);font-weight:700;font-size:14px;letter-spacing:.04em;white-space:nowrap}
+ .recent-transaction>span:nth-child(2){grid-column:1;min-width:0;overflow-wrap:anywhere}
+ .recent-transaction>strong{grid-column:2!important;grid-row:2;align-self:start;text-align:right;white-space:nowrap;font-size:16px}
+ .calendar-head{grid-template-columns:auto minmax(0,1fr) minmax(5.5em,auto) auto}
  /* People list as cards */
  .members-table thead{display:none}
  .members-table,.members-table tbody{display:block}
