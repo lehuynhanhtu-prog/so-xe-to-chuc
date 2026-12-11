@@ -55,6 +55,8 @@ public class MainActivity extends FragmentActivity {
     private SharedPreferences prefs;
     private LedgerEngine engine;
     private BiometricVault vault;
+    private RememberedLogin remembered;
+    private boolean rememberChoice=true,autoLoginTried;
     private LoginAttempt loginAttempt;
     private Typeface fontRegular=Typeface.DEFAULT,fontBold=Typeface.DEFAULT_BOLD;
     private static final Pattern PLATE=Pattern.compile("^[0-9]{2}[A-ZĐ][A-Z0-9]{0,2}-[0-9]{3}\\.?[0-9]{1,2}");
@@ -90,13 +92,14 @@ public class MainActivity extends FragmentActivity {
         loadFonts();
         prefs=getSharedPreferences("native-cloud",MODE_PRIVATE);
         loginAttempt=new ViewModelProvider(this).get(LoginAttempt.class);
+        remembered=new RememberedLogin(prefs);
         if(loginAttempt.pending){loginName=loginAttempt.username;loginPassword=loginAttempt.password;}
         vault=new BiometricVault(this);
         login();
         if(status!=null)status.setText("Đang kiểm tra cấu hình máy chủ…");
         ServiceEndpointResolver.resolveAsync(this,endpoint->handler.post(()->{
             if(isFinishing()||isDestroyed())return;
-            engine=new LedgerEngine(this,endpoint,()->{ready=true;if(status!=null)status.setText("Sẵn sàng");resumePendingLogin();});
+            engine=new LedgerEngine(this,endpoint,()->{ready=true;if(status!=null)status.setText("Sẵn sàng");resumePendingLogin();autoLogin();});
             if(root!=null)engine.attachTo(root);
         }));
         handler.postDelayed(automaticSync,60000);
@@ -173,19 +176,19 @@ public class MainActivity extends FragmentActivity {
         root.setFitsSystemWindows(true);setContentView(root);
         if(engine!=null)engine.attachTo(root);
         // Thanh đầu trang: nền trắng, tên màn hình, dòng phụ, trạng thái đồng bộ; nút thao tác nhỏ bên phải.
-        header=new LinearLayout(this);header.setOrientation(LinearLayout.HORIZONTAL);header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackgroundColor(Color.WHITE);header.setElevation(dp(2));header.setPadding(dp(16),dp(12),dp(10),dp(10));root.addView(header,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout titles=new LinearLayout(this);titles.setOrientation(LinearLayout.VERTICAL);header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
+        header=new LinearLayout(this);header.setOrientation(LinearLayout.VERTICAL);
+        header.setBackgroundColor(Color.WHITE);header.setElevation(dp(2));header.setPadding(dp(16),dp(12),dp(16),dp(10));root.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout titles=new LinearLayout(this);titles.setOrientation(LinearLayout.VERTICAL);header.addView(titles,new LinearLayout.LayoutParams(-1,-2));
         TextView heading=text(titles,title,20,true);heading.setPadding(0,0,0,0);heading.setTextSize(20);
         headerSubtitle=text(titles,"",14,false);headerSubtitle.setTextSize(14);headerSubtitle.setTextColor(MUTED);headerSubtitle.setPadding(0,dp(1),0,0);headerSubtitle.setVisibility(View.GONE);
         status=text(titles,busy?"Đang xử lý…":ready?"Sẵn sàng":"Đang khởi động…",12,false);status.setTextColor(MUTED);status.setTextSize(13);status.setPadding(0,dp(2),0,0);
-        headerActions=new LinearLayout(this);headerActions.setOrientation(LinearLayout.HORIZONTAL);header.addView(headerActions,new LinearLayout.LayoutParams(-2,-2));
+        headerActions=new LinearLayout(this);headerActions.setOrientation(LinearLayout.HORIZONTAL);headerActions.setPadding(0,dp(8),0,0);headerActions.setVisibility(View.GONE);header.addView(headerActions,new LinearLayout.LayoutParams(-1,-2));
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(10),dp(14),dp(24));scroll.addView(body);
     }
     private Button headerButton(String label,Runnable action){
-        Button b=button(headerActions,label,action);secondary(b);b.setTextSize(14);b.setMinHeight(dp(40));b.setMinimumHeight(dp(40));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(10),0,dp(10),0);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(38));lp.setMargins(dp(5),0,0,0);b.setLayoutParams(lp);return b;
+        Button b=button(headerActions,label,action);secondary(b);b.setTextSize(13);b.setMinHeight(dp(40));b.setMinimumHeight(dp(40));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(2),0,dp(2),0);b.setLineSpacing(0,0.9f);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(40),1);lp.setMargins(headerActions.getChildCount()==1?0:dp(6),0,0,0);b.setLayoutParams(lp);headerActions.setVisibility(View.VISIBLE);return b;
     }
     private TextView section(String title){
         TextView s=text(body,title,17,true);s.setTextSize(17);s.setPadding(dp(2),dp(18),dp(2),dp(6));return s;
@@ -231,9 +234,12 @@ public class MainActivity extends FragmentActivity {
         logo.setBackground(shape(BLUE,0,14));logo.setPadding(dp(12),dp(12),dp(12),dp(12));brand.addView(logo,new LinearLayout.LayoutParams(dp(52),dp(52)));
         LinearLayout brandText=new LinearLayout(this);brandText.setOrientation(LinearLayout.VERTICAL);brandText.setPadding(dp(12),0,0,0);brand.addView(brandText);
         TextView appName=text(brandText,"Sổ Xe Tổ Chức",19,true);appName.setPadding(0,0,0,0);TextView tagline=text(brandText,"Quản lý xe và chi phí dùng chung",14,false);tagline.setTextSize(14);tagline.setTextColor(MUTED);tagline.setPadding(0,0,0,0);
-        String pendingName=loginAttempt!=null&&loginAttempt.pending?loginAttempt.username:prefs.getString("lastUsername","");
+        String pendingName=loginAttempt!=null&&loginAttempt.pending?loginAttempt.username:remembered.exists()?remembered.username():prefs.getString("lastUsername","");
         String pendingPassword=loginAttempt!=null&&loginAttempt.pending?loginAttempt.password:"";
         Form f=new Form();f.input("username","Tên đăng nhập",pendingName,false);f.password("password","Mật khẩu",pendingPassword);
+        CheckBox remember=new CheckBox(this);remember.setText("Ghi nhớ đăng nhập trên máy này");remember.setChecked(rememberChoice);remember.setTextSize(16);remember.setTypeface(fontRegular);remember.setTextColor(INK);
+        remember.setButtonTintList(ColorStateList.valueOf(BLUE));remember.setPadding(dp(4),dp(10),0,dp(10));remember.setOnCheckedChangeListener((v,on)->rememberChoice=on);
+        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.setMargins(0,dp(6),0,dp(2));body.addView(remember,rp);
         button(body,"Đăng nhập",()->doLogin(f.string("username"),f.string("password")));
         if(vault.exists()&&vault.available())button(body,"Đăng nhập bằng vân tay",()->vault.authenticate(null,(credentials,error)->{
             if(error!=null){message(error);return;}
@@ -248,12 +254,21 @@ public class MainActivity extends FragmentActivity {
         loginAttempt.begin(loginName,loginPassword,false);
         progress(true,"Đang đăng nhập và đồng bộ dữ liệu…");engine.call("login",obj("username",loginName,"password",loginPassword),(result,error)->{
             progress(false);
-            if(error!=null){loginAttempt.clear();loginPassword="";message(error);return;}
+            if(error!=null){loginAttempt.clear();loginPassword="";if(autoLoginRunning){autoLoginRunning=false;if(error.contains("không đúng"))remembered.clear();login();}message(error);return;}
+            autoLoginRunning=false;
             loginAttempt.finish();
             prefs.edit().putString("lastUsername",loginName).apply();
+            if(rememberChoice)remembered.save(loginName,loginPassword);else remembered.clear();
             if(result.optBoolean("mustChange")){changePassword(true);return;}
             accept(result);render();
         });
+    }
+    private boolean autoLoginRunning;
+    /** Mở app: nếu đã ghi nhớ đăng nhập thì tự đăng nhập bằng mật khẩu đã lưu (giải mã bằng Android Keystore). */
+    private void autoLogin(){
+        if(autoLoginTried||state!=null||busy||!ready||!remembered.exists()||(loginAttempt!=null&&loginAttempt.pending))return;
+        autoLoginTried=true;String password=remembered.password();if(password.isEmpty())return;
+        autoLoginRunning=true;rememberChoice=true;handler.post(()->{if(!busy&&state==null)doLogin(remembered.username(),password);else autoLoginRunning=false;});
     }
     private void resumePendingLogin(){
         if(loginAttempt==null||!loginAttempt.pending||loginAttempt.password.isEmpty()||state!=null||!ready)return;
@@ -296,7 +311,7 @@ public class MainActivity extends FragmentActivity {
         if(state==null){login();return;}
         shell(state.optJSONObject("organization").optString("name"));
         headerSubtitle.setText(me("name")+" · "+roleName(me("role")));headerSubtitle.setVisibility(View.VISIBLE);
-        headerButton("Đồng bộ",()->operation("read",obj(),r->render(),true));headerButton("Cài đặt",this::account);
+        headerButton("Đồng bộ",()->operation("read",obj(),r->render(),true));headerButton("Cài đặt",this::account);headerButton("Đăng xuất",this::confirmLogout);headerButton("Thoát",this::confirmExit).setTextColor(RED);
         TextView pageTitle=text(body,page,22,true);pageTitle.setTextSize(22);pageTitle.setPadding(dp(2),dp(6),dp(2),dp(4));
         switch(page){case "Xe":cars();break;case "Chi phí":transactions();break;case "Báo cáo":reports();break;default:overview();}
         LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);root.addView(nav);
@@ -481,11 +496,15 @@ public class MainActivity extends FragmentActivity {
         if(state!=null&&!page.equals("Tổng quan")){page="Tổng quan";render();return;}
         confirmExit();
     }
-    private void confirmExit(){new AlertDialog.Builder(this).setTitle("Thoát Sổ Xe Tổ Chức").setMessage("Bạn có muốn thoát khỏi chương trình không?").setNegativeButton("Ở lại",null).setPositiveButton("Thoát",(d,w)->finishAndRemoveTask()).show();}
+    /** Đăng xuất: kết thúc phiên và xóa tài khoản đã ghi nhớ trên máy này. */
+    private void confirmLogout(){new AlertDialog.Builder(this).setTitle("Đăng xuất").setMessage(remembered.exists()?"Đăng xuất và xóa tài khoản đã ghi nhớ trên máy này? Lần sau phải nhập lại mật khẩu.":"Bạn có muốn đăng xuất không?")
+        .setNegativeButton("Ở lại",null).setPositiveButton("Đăng xuất",(d,w)->logout()).show();}
+    private void logout(){state=presentation=null;remembered.clear();loginAttempt.clear();loginPassword=loginName="";filterCar=filterCategory=filterFrom=filterTo="";autoLoginTried=true;engine.call("logout",obj(),(r,e)->login());}
+    private void confirmExit(){new AlertDialog.Builder(this).setTitle("Thoát Sổ Xe Tổ Chức").setMessage(remembered!=null&&remembered.exists()?"Thoát khỏi chương trình? Lần mở sau sẽ tự đăng nhập.":"Bạn có muốn thoát khỏi chương trình không?").setNegativeButton("Ở lại",null).setPositiveButton("Thoát",(d,w)->finishAndRemoveTask()).show();}
     private void changePassword(boolean first){
         shell(first?"Đặt mật khẩu mới":"Đổi mật khẩu");Form f=new Form();f.password("currentPassword","Mật khẩu hiện tại",first?loginPassword:"");f.password("password","Mật khẩu mới (từ 6 ký tự)","");f.password("repeat","Nhập lại mật khẩu mới","");
         button(body,"Lưu mật khẩu",()->{if(!f.string("password").equals(f.string("repeat"))){message("Hai mật khẩu mới không trùng nhau.");return;}
-            operation("changePassword",obj("currentPassword",f.string("currentPassword"),"password",f.string("password")),r->{loginPassword=f.string("password");vault.clear();render();},true);
+            operation("changePassword",obj("currentPassword",f.string("currentPassword"),"password",f.string("password")),r->{loginPassword=f.string("password");vault.clear();if(remembered.exists())remembered.save(loginName,loginPassword);render();},true);
         });if(!first)button(body,"Hủy",this::account);
     }
     private void account(){
@@ -493,7 +512,7 @@ public class MainActivity extends FragmentActivity {
         if(vault.available()&&!loginPassword.isEmpty())button(body,"Bật đăng nhập bằng vân tay",()->vault.authenticate(obj("username",loginName,"password",loginPassword),(r,error)->{if(error!=null)message(error);else message("Đã bật đăng nhập vân tay trên thiết bị này.");}));
         if(vault.exists())button(body,"Tắt đăng nhập vân tay",()->{vault.clear();account();});
         if(admin()){button(body,"Người dùng",this::users);button(body,"Sao lưu và phục hồi",this::backup);button(body,"Sửa tên tổ chức",this::renameOrganization);button(body,"Xóa tổ chức",this::deleteOrganization);}
-        button(body,"Đăng xuất",()->{state=presentation=null;loginAttempt.clear();loginPassword=loginName="";filterCar=filterCategory=filterFrom=filterTo="";engine.call("logout",obj(),(r,e)->login());});button(body,"Thoát chương trình",this::confirmExit);button(body,"Quay lại",this::render);
+        button(body,"Đăng xuất",this::confirmLogout);button(body,"Thoát chương trình",this::confirmExit);button(body,"Quay lại",this::render);
     }
     private void renameOrganization(){
         shell("Sửa tổ chức");Form f=new Form();f.input("name","Tên tổ chức",state.optJSONObject("organization").optString("name"),false);

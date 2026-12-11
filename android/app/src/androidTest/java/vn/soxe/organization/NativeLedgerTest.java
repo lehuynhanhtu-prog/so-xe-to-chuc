@@ -147,4 +147,23 @@ public class NativeLedgerTest {
             activity.onActivity(a->screenshot(a,"native-transaction.png"));
         }
     }
+    @Test public void rememberedLoginEncryptsAndForgets() {
+        android.content.Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs=c.getSharedPreferences("native-cloud",0);
+        RememberedLogin remembered=new RememberedLogin(prefs);
+        org.junit.Assert.assertTrue(remembered.save("laixe","mat-khau-bi-mat"));
+        org.junit.Assert.assertTrue(remembered.exists());
+        org.junit.Assert.assertEquals("laixe",remembered.username());
+        org.junit.Assert.assertEquals("mat-khau-bi-mat",remembered.password());
+        org.junit.Assert.assertFalse(prefs.getAll().toString().contains("mat-khau-bi-mat"));
+        remembered.clear();
+        org.junit.Assert.assertFalse(remembered.exists());
+        org.junit.Assert.assertEquals("",remembered.password());
+    }
+    @Test public void loginScreenOffersRememberMe() {
+        try(ActivityScenario<MainActivity> activity=ActivityScenario.launch(MainActivity.class)){
+            onView(withText("Ghi nhớ đăng nhập trên máy này")).check(matches(isDisplayed())).check(matches(isChecked()));
+            activity.onActivity(a->screenshot(a,"native-login-remember.png"));
+        }
+    }
 }
