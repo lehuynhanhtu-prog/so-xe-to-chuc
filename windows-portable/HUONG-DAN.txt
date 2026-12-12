@@ -1,4 +1,4 @@
-SỔ XE TỔ CHỨC — WINDOWS 4.8.6
+SỔ XE TỔ CHỨC — WINDOWS 4.8.7
 
 1. Giải nén toàn bộ tệp ZIP vào một thư mục (ví dụ: Tài liệu\So Xe).
 2. Mở SoXeLauncher.exe (hoặc Chay-So-Xe.bat).

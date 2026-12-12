@@ -70,27 +70,27 @@ jobs:
             android-dist/app-release-unsigned.apk
           certificate=$(java -jar android-dist/apksigner.jar verify --print-certs android-dist/So-Xe-To-Chuc-Android.apk | sed -n 's/.*SHA-1 digest: //p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
           test "$certificate" = "235B9DD64A926CF7FCF78F791D33C738E9F7CCE7"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android-dist/So-Xe-To-Chuc-Android.apk | grep -F "versionName='4.8.6'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android-dist/So-Xe-To-Chuc-Android.apk | grep -F "versionName='4.8.7'"
           java -jar android-dist/apksigner.jar verify --verbose android-dist/So-Xe-To-Chuc-Android.apk
-      - name: Publish signed APK to the shared 4.8.6 release
+      - name: Publish signed APK to the shared 4.8.7 release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=v4.8.6
-          title='Sổ Xe Tổ Chức 4.8.6'
+          tag=v4.8.7
+          title='Sổ Xe Tổ Chức 4.8.7'
           apk=So-Xe-To-Chuc-Android.apk
           mkdir -p "$RUNNER_TEMP/platform-release"
           (cd android-dist && sha256sum "$apk") > "$RUNNER_TEMP/platform-release/SHA256SUMS-Android.txt"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release edit "$tag" --title "$title" --latest --notes-file docs/release-4.8.6.md
+            gh release edit "$tag" --title "$title" --latest --notes-file docs/release-4.8.7.md
           else
-            gh release create "$tag" --target "${{ github.sha }}" --title "$title" --latest --notes-file docs/release-4.8.6.md \
-              || gh release edit "$tag" --title "$title" --latest --notes-file docs/release-4.8.6.md
+            gh release create "$tag" --target "${{ github.sha }}" --title "$title" --latest --notes-file docs/release-4.8.7.md \
+              || gh release edit "$tag" --title "$title" --latest --notes-file docs/release-4.8.7.md
           fi
           gh release upload "$tag" "android-dist/$apk" "$RUNNER_TEMP/platform-release/SHA256SUMS-Android.txt" --clobber
       - uses: actions/upload-artifact@v4
         with:
-          name: So-Xe-To-Chuc-Android-4.8.6
+          name: So-Xe-To-Chuc-Android-4.8.7
           path: android-dist/
           retention-days: 30
           if-no-files-found: error

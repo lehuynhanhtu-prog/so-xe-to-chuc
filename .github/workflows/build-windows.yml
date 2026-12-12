@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['windows-portable/**', 'docs/downloads/So-Xe-iOS.mobileconfig', '.github/workflows/build-windows.yml', 'package.json', 'tools/package-platform-web.py', 'docs/release-4.8.6.md']
+    paths: ['windows-portable/**', 'docs/downloads/So-Xe-iOS.mobileconfig', '.github/workflows/build-windows.yml', 'package.json', 'tools/package-platform-web.py', 'docs/release-4.8.7.md']
 permissions:
   contents: write
 concurrency:
@@ -41,23 +41,23 @@ jobs:
           Get-ChildItem dist -File | ForEach-Object {
             "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
           } | Set-Content -Encoding utf8 dist/SHA256SUMS-Windows-Web.txt
-      - name: Publish to the shared 4.8.6 release
+      - name: Publish to the shared 4.8.7 release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = 'v4.8.6'
-          $title = 'Sổ Xe Tổ Chức 4.8.6'
+          $tag = 'v4.8.7'
+          $title = 'Sổ Xe Tổ Chức 4.8.7'
           $assets = (Get-ChildItem dist -File).FullName
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag --target '${{ github.sha }}' --title $title --notes-file docs/release-4.8.6.md --latest=false
-            if ($LASTEXITCODE -ne 0) { gh release edit $tag --title $title --notes-file docs/release-4.8.6.md }
+            gh release create $tag --target '${{ github.sha }}' --title $title --notes-file docs/release-4.8.7.md --latest=false
+            if ($LASTEXITCODE -ne 0) { gh release edit $tag --title $title --notes-file docs/release-4.8.7.md }
           }
           gh release upload $tag @assets --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Release publish failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: So-Xe-To-Chuc-Windows-Web-4.8.6
+          name: So-Xe-To-Chuc-Windows-Web-4.8.7
           path: dist/
           if-no-files-found: error

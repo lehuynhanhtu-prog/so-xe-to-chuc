@@ -182,7 +182,7 @@ dialog{border-radius:16px;box-shadow:0 24px 80px rgba(19,41,61,.28)}
 <div class="shell">
 <section id="gate" class="gate" aria-labelledby="appTitle"><div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3.8a.8.8 0 0 1-.8-.8V13l2.1-5.2A2 2 0 0 1 7 6.5h10a2 2 0 0 1 1.9 1.3L21 13v3.2a.8.8 0 0 1-.8.8H19M3 13h18M9.5 17h5"/><circle cx="7.2" cy="17.2" r="2"/><circle cx="16.8" cy="17.2" r="2"/></svg></div><div><strong id="appTitle">Sổ Xe Tổ Chức</strong><br><small>Quản lý xe và chi phí dùng chung</small></div></div><div id="gateContent"></div><div id="gateError" class="error" hidden role="alert"></div></section>
 <main id="app" hidden><header class="row spread"><div><small id="identity"></small><h1 id="orgName"></h1></div><div class="row header-tools"><button id="exitApp" class="secondary" type="button">Thoát</button><div class="account-menu"><button id="accountMenu" class="secondary" type="button" aria-expanded="false" aria-haspopup="true">Cài đặt</button><div class="row"><button class="secondary" id="biometricSettings">Vân tay</button><button class="secondary" id="reload">Đồng bộ</button><button class="secondary" id="passwordButton">Đổi mật khẩu</button><button class="secondary" id="logout" title="Đăng xuất và xóa thông tin đăng nhập đã lưu trên máy này">Đăng xuất</button></div></div></div></header><div id="status" role="status" aria-live="polite"></div><nav id="nav" aria-label="Điều hướng chính"></nav><section id="content"></section></main>
-<footer class="help-footer">Phiên bản 4.8.6 · <a href="https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/huong-dan-su-dung.html" target="_blank" rel="noopener">Hướng dẫn sử dụng</a> · <a href="https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/downloads.html" target="_blank" rel="noopener">Tải các bản cài đặt</a></footer></div>
+<footer class="help-footer">Phiên bản 4.8.7 · <a href="https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/huong-dan-su-dung.html" target="_blank" rel="noopener">Hướng dẫn sử dụng</a> · <a href="https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/downloads.html" target="_blank" rel="noopener">Tải các bản cài đặt</a></footer></div>
 <dialog id="filePreview" class="file-preview"><div class="row spread"><h2 id="filePreviewTitle"></h2><button id="closePreview" class="secondary" type="button">Đóng</button></div><div id="filePreviewBody"></div><div class="actions"><button id="downloadPreview" type="button">Tải tệp</button></div></dialog><dialog id="modal"><form id="modalForm"><h2 id="modalTitle"></h2><div id="modalBody"></div><div id="modalError" class="error" hidden role="alert"></div><div class="actions"><button id="modalSubmit" type="submit">Lưu</button><button class="secondary" type="button" id="closeModal">Đóng</button></div></form></dialog><script>/*!
 
 JSZip v3.10.1 - A JavaScript class for generating and reading zip files
@@ -1171,6 +1171,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (!keep) old?.logout().catch(() => {
     });
     service = new CloudService();
+    if (androidApp?.exit) {
+      androidApp.exit();
+      return;
+    }
     try {
       window.close();
     } catch {
@@ -1363,7 +1367,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     $("#content").innerHTML = "<h2>B\xE1o c\xE1o chi ph\xED</h2>" + filterBar() + '<div class="card"><div class="row spread"><h3>T\u1ED5ng chi ph\xED</h3><strong class="stat">' + money(list.reduce((s, t) => s + t.amount, 0)) + "</strong></div><p>" + list.length + ' giao d\u1ECBch trong ph\u1EA1m vi \u0111\u01B0\u1EE3c xem</p><div class="actions"><button id="exportTransactions">Xu\u1EA5t Excel giao d\u1ECBch</button><button id="exportReports" class="secondary">Xu\u1EA5t Excel b\xE1o c\xE1o</button></div></div>' + state.carChoices.filter((c) => rows.some((r) => r.carId === c.id)).map((c) => '<section class="card"><h2>' + esc(c.plate) + " \xB7 " + esc(c.name) + '</h2><div class="table-wrap"><table class="reporttable"><thead><tr><th>Th\xE1ng</th><th>ODO cu\u1ED1i k\u1EF3</th><th>ODO gi\u1EEFa hai k\u1EF3</th>' + Object.values(categories).map((v) => "<th>" + esc(v) + "</th>").join("") + "<th>T\u1ED5ng</th><th>L/100 km</th></tr></thead><tbody>" + rows.filter((r) => r.carId === c.id).map((r) => "<tr><td>" + r.month.split("-").reverse().join("/") + "</td><td>" + r.closingOdo.toLocaleString("vi-VN") + " km</td><td>" + (r.distance === null ? "\u2014" : r.distance.toLocaleString("vi-VN") + " km") + "</td>" + Object.keys(categories).map((k) => "<td>" + money(r.costs[k]) + "</td>").join("") + "<td><strong>" + money(r.total) + "</strong></td><td>" + (r.rate === null ? "\u2014" : r.rate.toFixed(2)) + "</td></tr>").join("") + "</tbody></table></div></section>").join("") + '<div class="row spread"><h2>Chi ti\u1EBFt giao d\u1ECBch</h2><button id="printReports" class="secondary">In b\xE1o c\xE1o</button></div>' + transactionTable(list) + managementReport();
     bindFilters();
     bindManagementReport();
-    $("#printReports").onclick = () => window.print();
+    $("#printReports").onclick = () => androidApp?.print ? androidApp.print("B\xE1o c\xE1o S\u1ED5 Xe") : window.print();
     $("#exportTransactions").onclick = () => download(transactionsExcel(state, filters, categories), "so-xe-giao-dich-" + today() + ".xls", "application/vnd.ms-excel");
     $("#exportReports").onclick = () => download(reportsExcel(state, filters, categories), "so-xe-bao-cao-" + today() + ".xls", "application/vnd.ms-excel");
   }
@@ -1471,6 +1475,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       node = document.createElement("img");
       node.src = previewUrl;
       node.alt = file.name;
+    } else if (type === "application/pdf" && androidApp?.openFile) {
+      node = document.createElement("p");
+      node.textContent = "\u0110ang m\u1EDF t\u1EC7p PDF b\u1EB1ng \u1EE9ng d\u1EE5ng xem PDF c\u1EE7a m\xE1y\u2026";
+      toBase64(bytes, type).then((b) => androidApp.openFile(file.name, type, b));
     } else if (type === "application/pdf") {
       node = document.createElement("iframe");
       node.src = previewUrl;
@@ -1641,7 +1649,20 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (!drivers.length) return alert("H\xE3y t\u1EA1o t\xE0i kho\u1EA3n l\xE1i xe tr\u01B0\u1EDBc.");
     openModal("Ph\xE2n c\xF4ng " + plate(id), '<label>Ng\u01B0\u1EDDi qu\u1EA3n l\xFD/l\xE1i xe</label><select name="userId"><option value="">Ch\u01B0a ph\xE2n c\xF4ng / B\u1ECF ph\xE2n c\xF4ng</option>' + options(drivers.map((u) => ({ id: u.id, label: u.name })), state.assignments.find((a) => a.carId === id && !a.endedAt)?.userId) + "</select>", async (f) => call("assign", { carId: id, userId: f.get("userId") }));
   }
+  var androidApp = window.SoXeAndroid || null;
+  function toBase64(content, type) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(content instanceof Blob ? content : new Blob([content], { type }));
+    });
+  }
   function download(content, filename, type) {
+    if (androidApp?.saveFile) {
+      toBase64(content, type).then((b) => androidApp.saveFile(filename, type || "application/octet-stream", b)).catch((e) => alert(friendlyError(e)));
+      return;
+    }
     const url = URL.createObjectURL(new Blob([content], { type })), a = document.createElement("a");
     a.href = url;
     a.download = filename;
@@ -1705,6 +1726,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     menu.classList.toggle("open");
     $("#accountMenu").setAttribute("aria-expanded", String(menu.classList.contains("open")));
   };
+  if (androidApp) $("#biometricSettings").hidden = true;
   $("#biometricSettings").onclick = () => {
     openModal("\u0110\u0103ng nh\u1EADp v\xE2n tay", '<p>B\u1EADt tr\xEAn \u0111i\u1EC7n tho\u1EA1i c\xE1 nh\xE2n. Th\xF4ng tin \u0111\u0103ng nh\u1EADp \u0111\u01B0\u1EE3c m\xE3 h\xF3a b\u1EB1ng kh\xF3a sinh tr\u1EAFc h\u1ECDc, ch\u1EC9 d\xF9ng cho t\xE0i kho\u1EA3n hi\u1EC7n t\u1EA1i tr\xEAn thi\u1EBFt b\u1ECB n\xE0y.</p><label>M\u1EADt kh\u1EA9u hi\u1EC7n t\u1EA1i</label><input name="password" type="password" required autocomplete="current-password"><p class="muted">M\u1EADt kh\u1EA9u lu\xF4n c\xF3 th\u1EC3 d\xF9ng thay th\u1EBF. Khi \u0111\u1ED5i m\u1EADt kh\u1EA9u, h\xE3y b\u1EADt l\u1EA1i v\xE2n tay.</p>' + (biometrics.saved() ? '<button id="forgetBiometric" type="button" class="danger">T\u1EAFt v\xE2n tay tr\xEAn thi\u1EBFt b\u1ECB n\xE0y</button>' : ""), async (f) => {
       await service.api("verifyPassword", { password: f.get("password") });
