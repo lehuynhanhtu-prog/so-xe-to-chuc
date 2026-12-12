@@ -89,7 +89,7 @@ public class NativeLedgerTest {
         catch(java.security.SignatureException|SecurityException expected) { assertNotNull(expected); }
     }
     @androidx.annotation.RequiresApi(29)
-    private static void screenshot(MainActivity a,String name) {
+    private static void screenshot(android.app.Activity a,String name) {
         try {
             {
                 android.view.View view=a.getWindow().getDecorView();
@@ -164,6 +164,26 @@ public class NativeLedgerTest {
         try(ActivityScenario<MainActivity> activity=ActivityScenario.launch(MainActivity.class)){
             onView(withText("Ghi nhớ đăng nhập trên máy này")).check(matches(isDisplayed())).check(matches(isChecked()));
             activity.onActivity(a->screenshot(a,"native-login-remember.png"));
+        }
+    }
+    @Test public void webShellOnlyKeepsAppPages() {
+        assertTrue(WebAppActivity.isAppUrl(android.net.Uri.parse("https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/app/")));
+        assertTrue(WebAppActivity.isAppUrl(android.net.Uri.parse("https://lehuynhanhtu-prog.github.io/so-xe-to-chuc/huong-dan-su-dung.html")));
+        assertFalse(WebAppActivity.isAppUrl(android.net.Uri.parse("http://lehuynhanhtu-prog.github.io/so-xe-to-chuc/app/")));
+        assertFalse(WebAppActivity.isAppUrl(android.net.Uri.parse("https://lehuynhanhtu-prog.github.io/other/")));
+        assertFalse(WebAppActivity.isAppUrl(android.net.Uri.parse("https://evil.example/so-xe-to-chuc/app/")));
+    }
+    @Test public void webShellLoadsTheWebAppWithBridge() throws Exception {
+        try(ActivityScenario<WebAppActivity> activity=ActivityScenario.launch(WebAppActivity.class)){
+            String result="";
+            for(int i=0;i<60&&!result.contains("open");i++){
+                Thread.sleep(1000);
+                CountDownLatch latch=new CountDownLatch(1);String[] value={""};
+                activity.onActivity(a->{try{Field f=WebAppActivity.class.getDeclaredField("web");f.setAccessible(true);((android.webkit.WebView)f.get(a)).evaluateJavascript("(document.querySelector('#open')?'open':'')+'|'+(typeof window.SoXeAndroid)+'|'+document.title",v->{value[0]=v;latch.countDown();});}catch(Exception e){throw new AssertionError(e);}});
+                latch.await(5,TimeUnit.SECONDS);result=value[0];
+            }
+            assertTrue("Trang đăng nhập web chưa hiện: "+result,result.contains("open|object|Sổ Xe"));
+            activity.onActivity(a->screenshot(a,"web-shell-login.png"));
         }
     }
 }

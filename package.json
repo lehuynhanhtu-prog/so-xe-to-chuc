@@ -1,6 +1,6 @@
 {
   "name": "so-xe-to-chuc",
-  "version": "4.8.6",
+  "version": "4.8.7",
   "description": "Organization vehicle ledger with a single-owner Google Apps Script service",
   "directories": {
     "doc": "docs",
