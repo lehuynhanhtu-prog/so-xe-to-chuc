@@ -415,13 +415,20 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
     return { month, total: cost(list), energy: cost([...fuel, ...charge, ...rental]), liters: fuel.reduce((s, t) => s + Number(t.liters || 0), 0), chargeCount: charge.length, rentalCount: rental.length, maintenance: cost(maintenance), maintenanceCount: maintenance.length, months, cars: state2.cars.slice().sort((a, b) => a.plate.localeCompare(b.plate, "vi", { numeric: true })).map((car) => ({ ...car, odo: currentOdo(state2, car), cost: cost(list.filter((t) => t.carId === car.id)) })) };
   }
-  function calculateFuel(amount, price, liters, source, basis = "price") {
-    amount = Number(amount);
-    price = Number(price);
-    liters = Number(liters);
-    const byLiters = source === "liters" || source === "amount" && basis === "liters";
-    if (byLiters) return { fuelPrice: amount > 0 && liters > 0 ? Math.round(amount / liters * 100) / 100 : "" };
-    return { liters: amount > 0 && price > 0 ? Math.round(amount / price * 1e3) / 1e3 : "" };
+  var FUEL_FIELDS = ["amount", "price", "liters"];
+  function rememberFuelEdit(recent, source) {
+    return [source, ...(recent || []).filter((s) => s !== source)].slice(0, 2);
+  }
+  function initialFuelEdits(values) {
+    return FUEL_FIELDS.filter((f) => Number(values?.[f]) > 0).slice(0, 2);
+  }
+  function solveFuel(values, recent) {
+    const v = { amount: Number(values?.amount) || 0, price: Number(values?.price) || 0, liters: Number(values?.liters) || 0 }, [a, b] = recent || [];
+    if (!a || !b || !(v[a] > 0) || !(v[b] > 0)) return {};
+    const target = FUEL_FIELDS.find((f) => f !== a && f !== b);
+    if (target === "amount") return { amount: Math.round(v.price * v.liters) };
+    if (target === "price") return { fuelPrice: Math.round(v.amount / v.liters * 100) / 100 };
+    return { liters: Math.round(v.amount / v.price * 1e3) / 1e3 };
   }
 
   // web/reminders.mjs
@@ -1576,15 +1583,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (category === "major_maintenance" && repeat && !moneyFieldNumber(repeat.value)) repeat.value = moneyInputValue(2e4, 0);
   }
   function bindFuelCalculation() {
-    const form = $("#modalBody"), amount = form.querySelector("[name=amount]"), price = form.querySelector("[name=fuelPrice]"), liters = form.querySelector("[name=liters]");
-    let basis = moneyFieldNumber(price.value) > 0 ? "price" : "liters";
-    for (const [input, source] of [[amount, "amount"], [price, "price"], [liters, "liters"]]) input.addEventListener("input", () => {
+    const form = $("#modalBody"), fields = { amount: form.querySelector("[name=amount]"), price: form.querySelector("[name=fuelPrice]"), liters: form.querySelector("[name=liters]") };
+    const values = () => ({ amount: moneyFieldNumber(fields.amount.value), price: moneyFieldNumber(fields.price.value), liters: Number(fields.liters.value) });
+    let recent = initialFuelEdits(values());
+    for (const [source, input] of Object.entries(fields)) input.addEventListener("input", () => {
       if (form.querySelector("[name=category]").value !== "fuel") return;
-      if (source !== "amount") basis = source;
-      const changes = calculateFuel(moneyFieldNumber(amount.value), moneyFieldNumber(price.value), liters.value, source, basis);
-      for (const [key, value] of Object.entries(changes)) {
+      recent = rememberFuelEdit(recent, source);
+      for (const [key, value] of Object.entries(solveFuel(values(), recent))) {
         const target = form.querySelector("[name=" + key + "]");
-        target.value = key === "fuelPrice" && value !== "" ? moneyInputValue(value, 2) : value;
+        target.value = key === "fuelPrice" ? moneyInputValue(value, 2) : key === "amount" ? moneyInputValue(value, 0) : value;
         if (key === "fuelPrice") target.setCustomValidity(Number(value) > 1e12 ? "\u0110\u01A1n gi\xE1 v\u01B0\u1EE3t gi\u1EDBi h\u1EA1n." : "");
       }
     });
@@ -1623,7 +1630,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const managed = state.carChoices.filter((c) => c.assignedUserId === state.me.id), selected = t.carId || (admin() ? state.carChoices[0]?.id : managed[0]?.id) || "";
     if (!state.carChoices.length) return alert("Admin c\u1EA7n nh\u1EADp xe tr\u01B0\u1EDBc.");
     const entryOptions = state.users.filter((u) => u.role === "driver" || u.id === state.me.id).map((u) => ({ id: u.id, label: u.name }));
-    openModal(id ? "S\u1EEDa chi ph\xED" : "Nh\u1EADp chi ph\xED", (admin() ? "" : '<label class="check-row"><input id="onBehalfCheck" name="onBehalf" type="checkbox"> Nh\u1EADp h\u1ED9 cho xe c\u1EE7a ng\u01B0\u1EDDi d\xF9ng kh\xE1c</label>') + '<div class="grid"><div><label>Xe</label><select name="carId" required>' + options(state.carChoices.map((c) => ({ id: c.id, label: c.plate + " \xB7 " + c.name })), selected) + '</select></div><div><label>Ng\xE0y giao d\u1ECBch</label><input name="date" type="date" required value="' + (t.date || today()) + '"></div><div><label>Lo\u1EA1i chi ph\xED</label><select name="category">' + options(Object.entries(categories).map(([id2, label]) => ({ id: id2, label })), t.category) + '</select></div></div><label>N\u1ED9i dung chi ph\xED</label><input name="description" maxlength="1000" value="' + esc(t.description) + '"><div class="grid"><div><label>S\u1ED1 ti\u1EC1n (\u0111\u1ED3ng)</label><input name="amount" data-money="0" type="number" min="0" max="1000000000000" required value="' + (t.amount || 0) + '"></div><div><label>ODO (km)</label><input name="odo" data-money="0" type="number" min="0" max="10000000" required value="' + (t.odo || 0) + '"></div></div><p data-categories="fuel" class="muted">Nh\u1EADp t\u1ED5ng ti\u1EC1n v\xE0 \u0111\u01A1n gi\xE1 \u0111\u1EC3 t\xEDnh s\u1ED1 l\xEDt; nh\u1EADp s\u1ED1 l\xEDt \u0111\u1EC3 t\xEDnh \u0111\u01A1n gi\xE1. T\u1ED5ng ti\u1EC1n gi\u1EEF nguy\xEAn.</p><div data-categories="fuel" class="grid"><div><label>\u0110\u01A1n gi\xE1 x\u0103ng (\u0111\u1ED3ng/l\xEDt)</label><input name="fuelPrice" data-money="2" type="number" min="0" step="0.01" value="' + (t.fuelPrice || 0) + '"></div><div><label>S\u1ED1 l\xEDt</label><input name="liters" type="number" min="0" step="0.001" value="' + (t.liters || 0) + '"></div></div><div data-categories="charge" class="grid"><div><label>Pin tr\u01B0\u1EDBc s\u1EA1c (%)</label><input name="batteryFrom" type="number" min="0" max="100" value="' + (t.batteryFrom || 0) + '"></div><div><label>Pin sau s\u1EA1c (%)</label><input name="batteryTo" type="number" min="0" max="100" value="' + (t.batteryTo || 0) + '"></div></div><div data-categories="maintenance major_maintenance parts" class="grid"><div><label>Chu k\u1EF3 ODO (km)</label><input name="repeatKm" data-money="0" type="number" min="0" max="10000000" value="' + (t.repeatKm || 0) + '"></div><div><label>Chu k\u1EF3 (th\xE1ng)</label><input name="repeatMonths" type="number" min="0" value="' + (t.repeatMonths || 0) + '"></div></div><p data-categories="major_maintenance" class="muted">Chu k\u1EF3 ODO g\u1EE3i \xFD cho b\u1EA3o d\u01B0\u1EE1ng c\u1EA5p l\u1EDBn: 20.000 km.</p><div data-categories="insurance inspection road_fee"><div class="grid"><div><label>\u0110\u01A1n v\u1ECB / Nh\xE0 cung c\u1EA5p</label><input name="insuranceProvider" value="' + esc(t.insuranceProvider) + '"></div><div><label>S\u1ED1 h\u1EE3p \u0111\u1ED3ng / S\u1ED1 ch\u1EE9ng nh\u1EADn</label><input name="insurancePolicy" value="' + esc(t.insurancePolicy) + '"></div><div><label>Ng\xE0y hi\u1EC7u l\u1EF1c</label><input name="insuranceStart" type="date" value="' + esc(t.insuranceStart) + '"></div><div><label>Ng\xE0y h\u1EBFt h\u1EA1n</label><input name="insuranceExpiry" type="date" value="' + esc(t.insuranceExpiry) + '"></div></div></div><label>Ng\u01B0\u1EDDi \u0111\u01B0\u1EE3c ghi nh\u1EADn chi ph\xED</label><select name="enteredFor">' + options(entryOptions, t.enteredFor || state.me.id) + '</select><p id="onBehalf" class="notice"></p><label>Ghi ch\xFA</label><textarea name="note" maxlength="2000">' + esc(t.note) + "</textarea>" + fileEditor, async (f) => {
+    openModal(id ? "S\u1EEDa chi ph\xED" : "Nh\u1EADp chi ph\xED", (admin() ? "" : '<label class="check-row"><input id="onBehalfCheck" name="onBehalf" type="checkbox"> Nh\u1EADp h\u1ED9 cho xe c\u1EE7a ng\u01B0\u1EDDi d\xF9ng kh\xE1c</label>') + '<div class="grid"><div><label>Xe</label><select name="carId" required>' + options(state.carChoices.map((c) => ({ id: c.id, label: c.plate + " \xB7 " + c.name })), selected) + '</select></div><div><label>Ng\xE0y giao d\u1ECBch</label><input name="date" type="date" required value="' + (t.date || today()) + '"></div><div><label>Lo\u1EA1i chi ph\xED</label><select name="category">' + options(Object.entries(categories).map(([id2, label]) => ({ id: id2, label })), t.category) + '</select></div></div><label>N\u1ED9i dung chi ph\xED</label><input name="description" maxlength="1000" value="' + esc(t.description) + '"><div class="grid"><div><label>S\u1ED1 ti\u1EC1n (\u0111\u1ED3ng)</label><input name="amount" data-money="0" type="number" min="0" max="1000000000000" required value="' + (t.amount || 0) + '"></div><div><label>ODO (km)</label><input name="odo" data-money="0" type="number" min="0" max="10000000" required value="' + (t.odo || 0) + '"></div></div><p data-categories="fuel" class="muted">Nh\u1EADp 2 trong 3 \xF4: \u0110\u01A1n gi\xE1, S\u1ED1 l\xEDt, S\u1ED1 ti\u1EC1n \u2014 \xF4 c\xF2n l\u1EA1i t\u1EF1 t\xEDnh.</p><div data-categories="fuel" class="grid"><div><label>\u0110\u01A1n gi\xE1 x\u0103ng (\u0111\u1ED3ng/l\xEDt)</label><input name="fuelPrice" data-money="2" type="number" min="0" step="0.01" value="' + (t.fuelPrice || 0) + '"></div><div><label>S\u1ED1 l\xEDt</label><input name="liters" type="number" min="0" step="0.001" value="' + (t.liters || 0) + '"></div></div><div data-categories="charge" class="grid"><div><label>Pin tr\u01B0\u1EDBc s\u1EA1c (%)</label><input name="batteryFrom" type="number" min="0" max="100" value="' + (t.batteryFrom || 0) + '"></div><div><label>Pin sau s\u1EA1c (%)</label><input name="batteryTo" type="number" min="0" max="100" value="' + (t.batteryTo || 0) + '"></div></div><div data-categories="maintenance major_maintenance parts" class="grid"><div><label>Chu k\u1EF3 ODO (km)</label><input name="repeatKm" data-money="0" type="number" min="0" max="10000000" value="' + (t.repeatKm || 0) + '"></div><div><label>Chu k\u1EF3 (th\xE1ng)</label><input name="repeatMonths" type="number" min="0" value="' + (t.repeatMonths || 0) + '"></div></div><p data-categories="major_maintenance" class="muted">Chu k\u1EF3 ODO g\u1EE3i \xFD cho b\u1EA3o d\u01B0\u1EE1ng c\u1EA5p l\u1EDBn: 20.000 km.</p><div data-categories="insurance inspection road_fee"><div class="grid"><div><label>\u0110\u01A1n v\u1ECB / Nh\xE0 cung c\u1EA5p</label><input name="insuranceProvider" value="' + esc(t.insuranceProvider) + '"></div><div><label>S\u1ED1 h\u1EE3p \u0111\u1ED3ng / S\u1ED1 ch\u1EE9ng nh\u1EADn</label><input name="insurancePolicy" value="' + esc(t.insurancePolicy) + '"></div><div><label>Ng\xE0y hi\u1EC7u l\u1EF1c</label><input name="insuranceStart" type="date" value="' + esc(t.insuranceStart) + '"></div><div><label>Ng\xE0y h\u1EBFt h\u1EA1n</label><input name="insuranceExpiry" type="date" value="' + esc(t.insuranceExpiry) + '"></div></div></div><label>Ng\u01B0\u1EDDi \u0111\u01B0\u1EE3c ghi nh\u1EADn chi ph\xED</label><select name="enteredFor">' + options(entryOptions, t.enteredFor || state.me.id) + '</select><p id="onBehalf" class="notice"></p><label>Ghi ch\xFA</label><textarea name="note" maxlength="2000">' + esc(t.note) + "</textarea>" + fileEditor, async (f) => {
       const a = Object.fromEntries(f), check = $("#onBehalfCheck");
       a.carId = a.carId || t.carId;
       a.onBehalf = admin() ? !!t.onBehalf || a.enteredFor !== (t.enteredBy || state.me.id) : !!check?.checked;
